@@ -66,8 +66,8 @@ Countdown numerals use tabular figures so digits do not shift while they animate
 ### Metrics and motion
 
 - gutter 20dp, grouped-card radius 20dp, hero radius 28dp, control radius 14dp, hairline 0.6dp;
-- header 124dp expanded at default type size, 52dp collapsed, plus the status-bar inset;
-  the expanded block grows with the font scale so titles and subtitles never clip;
+- header: 52dp row + 24dp context line when expanded, 52dp collapsed, plus the status-bar
+  inset; both grow with the font scale so titles and subtitles never clip;
 - the header is transparent at rest and frosted once content scrolls beneath it, so dark
   mode has no tinted band above the page;
 - motion: press spring (0.62 / 900), settle spring (0.84 / 340), page push 320ms fade + 1/6 slide.
@@ -79,9 +79,10 @@ Countdown numerals use tabular figures so digits do not shift while they animate
 
 ### Chrome
 
-- Header (PageHeader): a large title with one line of context, collapsing into a 52dp bar
-  with an inline title, a hairline, and a frosted backdrop over the scrolling content
-  (Haze ultra-thin material).
+- Header (PageHeader): one 52dp row holding the back control, the 34sp title and the page
+  actions, with a single line of context beneath it while expanded. Scrolling shrinks the
+  header to that row alone and crossfades the title to 17sp in place; a hairline and a
+  frosted backdrop appear only once content is behind it (Haze ultra-thin material).
 - Tab bar: a floating capsule with 记录, a filled accent compose button, and 我的. It blurs
   the list beneath it and clears the navigation-bar inset.
 - Bottom padding: every scroll container reserves tab-bar clearance so the last row is

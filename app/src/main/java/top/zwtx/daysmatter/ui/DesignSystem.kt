@@ -528,17 +528,21 @@ fun NavIconButton(
   }
 }
 
-/** Header height grows with the font scale so the title and subtitle never clip. */
+/** Header row height grows with the font scale so the title never clips. */
 @Composable
-internal fun headerExpandedHeight(): Dp {
+internal fun headerRowHeight(): Dp = if (LocalDensity.current.fontScale >= 1.3f) 64.dp else 52.dp
+
+@Composable
+internal fun headerSubtitleHeight(): Dp = if (LocalDensity.current.fontScale >= 1.3f) 30.dp else 24.dp
+
+@Composable
+internal fun headerExpandedHeight(hasSubtitle: Boolean): Dp {
   val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-  val fontScale = LocalDensity.current.fontScale
-  val titleBlock = if (fontScale >= 1.3f) 96.dp else 60.dp
-  return statusTop + AppMetric.headerCollapsed + titleBlock + 12.dp
+  return statusTop + headerRowHeight() + (if (hasSubtitle) headerSubtitleHeight() else 0.dp) + 4.dp
 }
 
 @Composable
-internal fun headerContentTop(): Dp = headerExpandedHeight() + 8.dp
+internal fun headerContentTop(hasSubtitle: Boolean): Dp = headerExpandedHeight(hasSubtitle) + 8.dp
 
 @OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
@@ -553,10 +557,12 @@ fun PageHeader(
 ) {
   val p = AppTheme.colors
   val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-  val expanded = headerExpandedHeight()
-  val collapsedHeight = statusTop + AppMetric.headerCollapsed
+  val rowHeight = headerRowHeight()
+  val expanded = headerExpandedHeight(subtitle != null)
+  val collapsedHeight = statusTop + rowHeight
   val height by animateDpAsState(if (collapsed) collapsedHeight else expanded, Motion.gentleDp, label = "headerHeight")
   val progress by animateFloatAsState(if (collapsed) 1f else 0f, Motion.settle, label = "headerProgress")
+  val titleStart = if (onBack != null) 56.dp else AppMetric.gutter
   Column(
     modifier.fillMaxWidth().height(height).clipToBounds()
       .hazeEffect(state = hazeState, style = HazeMaterials.ultraThin(containerColor = p.glass.copy(alpha = 0.12f + 0.3f * progress)))
@@ -564,15 +570,25 @@ fun PageHeader(
   ) {
     Spacer(Modifier.height(statusTop))
     Row(
-      Modifier.fillMaxWidth().height(AppMetric.headerCollapsed).padding(start = 6.dp, end = 10.dp),
+      Modifier.fillMaxWidth().height(rowHeight).padding(start = 6.dp, end = 8.dp),
       verticalAlignment = Alignment.CenterVertically
     ) {
       if (onBack != null) {
         NavIconButton(Icons.AutoMirrored.Filled.ArrowBackIos, "返回", onBack)
       } else {
-        Spacer(Modifier.width(14.dp))
+        Spacer(Modifier.width(8.dp))
       }
       Box(Modifier.weight(1f).padding(start = 6.dp), contentAlignment = Alignment.CenterStart) {
+        if (progress < 0.99f) {
+          Text(
+            title,
+            style = AppType.largeTitle,
+            color = p.label,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.graphicsLayer { alpha = 1f - progress }
+          )
+        }
         if (progress > 0.02f) {
           Text(
             title,
@@ -588,20 +604,20 @@ fun PageHeader(
         actions()
       }
     }
-    if (progress < 0.99f) {
-      Column(
-        Modifier.fillMaxWidth().padding(horizontal = AppMetric.gutter).weight(1f)
+    if (subtitle != null && progress < 0.99f) {
+      Text(
+        subtitle,
+        style = AppType.footnote,
+        color = p.labelSecondary,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.fillMaxWidth()
+          .padding(start = titleStart, end = AppMetric.gutter).padding(bottom = 4.dp)
           .graphicsLayer {
             alpha = 1f - progress
-            translationY = -10.dp.toPx() * progress
+            translationY = -6.dp.toPx() * progress
           }
-      ) {
-        Text(title, style = AppType.largeTitle, color = p.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (subtitle != null) {
-          Text(subtitle, style = AppType.footnote, color = p.labelSecondary, maxLines = 1,
-            overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 4.dp))
-        }
-      }
+      )
     }
     Box(Modifier.fillMaxWidth().height(AppMetric.hairline).background(p.separator.copy(alpha = 0.9f * progress)))
   }
@@ -625,7 +641,6 @@ fun AppListPage(
   val collapsed by remember(listState) {
     derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 24 }
   }
-  val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
   val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
   Box(Modifier.fillMaxSize().background(p.canvas)) {
     val list: @Composable () -> Unit = {
@@ -635,7 +650,7 @@ fun AppListPage(
         contentPadding = PaddingValues(
           start = horizontalPadding,
           end = horizontalPadding,
-          top = headerContentTop(),
+          top = headerContentTop(subtitle != null),
           bottom = bottomPadding + navBottom
         ),
         verticalArrangement = Arrangement.spacedBy(AppMetric.itemGap)
@@ -674,7 +689,6 @@ fun AppColumnPage(
   val p = AppTheme.colors
   val scroll = rememberScrollState()
   val collapsed by remember(scroll) { derivedStateOf { scroll.value > 24 } }
-  val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
   val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
   Box(Modifier.fillMaxSize().background(p.canvas)) {
     Column(
@@ -682,7 +696,7 @@ fun AppColumnPage(
         .padding(
           start = AppMetric.gutter,
           end = AppMetric.gutter,
-          top = headerContentTop(),
+          top = headerContentTop(subtitle != null),
           bottom = bottomPadding + navBottom
         ),
       verticalArrangement = Arrangement.spacedBy(AppMetric.groupGap)
@@ -943,7 +957,7 @@ fun AppScrollPage(
         .padding(
           start = AppMetric.gutter,
           end = AppMetric.gutter,
-          top = headerContentTop(),
+          top = headerContentTop(subtitle != null),
           bottom = bottomPadding + navBottom
         ),
       verticalArrangement = Arrangement.spacedBy(AppMetric.itemGap)
