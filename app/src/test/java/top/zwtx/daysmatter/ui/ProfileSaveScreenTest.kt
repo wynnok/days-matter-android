@@ -86,7 +86,7 @@ class ProfileSaveScreenTest {
     }
     compose.setContent {
       DaysMatterTheme(false) {
-        ProfileScreen(vm, {}, {}, {}, PaddingValues())
+        ProfileScreen(vm, {}, {}, {})
         vm.message?.let { Text(it) }
       }
     }

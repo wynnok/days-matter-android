@@ -27,7 +27,7 @@ import java.net.InetSocketAddress
 import java.time.Instant
 
 @RunWith(RobolectricTestRunner::class)
-@Config(sdk = [34])
+@Config(sdk = [34], qualifiers = "w411dp-h891dp")
 class AccountOverviewScreenTest {
   @get:Rule val compose = createComposeRule()
 
@@ -37,7 +37,7 @@ class AccountOverviewScreenTest {
     compose.setContent {
       DaysMatterTheme(false) {
         HomeScreen(snapshot.value, false, false, false, false, category.intValue,
-          {}, {}, Modifier, PaddingValues())
+          {}, {}, {}, {}, {})
       }
     }
     summary("事件总数", "—")

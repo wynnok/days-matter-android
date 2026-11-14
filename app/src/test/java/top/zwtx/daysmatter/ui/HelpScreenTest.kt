@@ -25,8 +25,8 @@ class HelpScreenTest {
     val vm = MainViewModel(RuntimeEnvironment.getApplication())
     compose.setContent {
       DaysMatterTheme(false) {
-        if (help.value) HelpScreen(PaddingValues())
-        else ProfileScreen(vm, {}, {}, {}, PaddingValues(), onHelp = { help.value = true })
+        if (help.value) HelpScreen()
+        else ProfileScreen(vm, {}, {}, {}, onHelp = { help.value = true })
       }
     }
     compose.onNodeWithText("帮助与关于").performScrollTo().performClick()

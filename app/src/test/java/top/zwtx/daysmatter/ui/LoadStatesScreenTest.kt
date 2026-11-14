@@ -86,11 +86,10 @@ class LoadStatesScreenTest {
     }
     compose.setContent {
       DaysMatterTheme(false) {
-        if (vm.session == null) AuthScreen(vm, Modifier, PaddingValues())
-        else if (profileView.value) ProfileScreen(vm, {}, {}, {}, PaddingValues()) else {
+        if (vm.session == null) AuthScreen(vm, Modifier)
+        else if (profileView.value) ProfileScreen(vm, {}, {}, {}) else {
           HomeScreen(vm.snapshot, false, vm.offline, vm.syncFailed, vm.refreshing, 0,
-            vm::refresh, {}, Modifier, PaddingValues())
-          if (vm.offline) OfflineBanner(vm.snapshot?.syncedAt)
+            vm::refresh, {}, {}, {}, {})
         }
         vm.message?.let { Text(it) }
       }

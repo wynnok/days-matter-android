@@ -27,7 +27,7 @@ class AppearanceScreenTest {
     val application = RuntimeEnvironment.getApplication()
     val vm = MainViewModel(application)
     assertEquals(AppearanceMode.SYSTEM, vm.appearanceMode)
-    compose.setContent { DaysMatterTheme(false) { ProfileScreen(vm, {}, {}, {}, PaddingValues()) } }
+    compose.setContent { DaysMatterTheme(false) { ProfileScreen(vm, {}, {}, {}) } }
     for ((label, mode) in listOf("深色模式" to AppearanceMode.DARK,
       "浅色模式" to AppearanceMode.LIGHT, "跟随系统" to AppearanceMode.SYSTEM)) {
       compose.onNodeWithText("外观").performScrollTo().performClick()

@@ -43,7 +43,7 @@ class DeviceManagementScreenTest {
     compose.runOnIdle { vm = MainViewModel(app, ApiClient(server.baseUrl)) }
     compose.setContent { activityContext = androidx.compose.ui.platform.LocalContext.current; DaysMatterTheme(false) {
       if (reminderTime.value == null) DaysMatterApp(vm) else {
-        LocalReminderScreen(vm, {}, androidx.compose.foundation.layout.PaddingValues(), reminderTime.value!!)
+        LocalReminderScreen(vm, {}, reminderTime.value!!)
       }
     } }
   }
@@ -154,7 +154,7 @@ class DeviceManagementScreenTest {
     compose.onNodeWithText("本次提醒时间已过，无法据此判断之前是否送达").assertExists()
     compose.onNodeWithText("下一次已知提醒：2099-10-19 09:00（东八区）").assertDoesNotExist()
   }
-  @Test fun profileUsesSharedSummaryAndKeepsCategoryManagementInHomeDrawer() {
+  @Test fun profileUsesSharedSummaryAndKeepsCategoryManagementInHomeHeader() {
     login()
     compose.onNodeWithText("我的").performClick()
     compose.onNodeWithText("事件总数 4 · 近期 7 天 0").assertExists()
@@ -164,8 +164,7 @@ class DeviceManagementScreenTest {
     }
     compose.onNodeWithText("分类管理").assertDoesNotExist()
     compose.onNodeWithText("记录").performClick()
-    compose.onNodeWithContentDescription("打开分类抽屉").performClick()
-    compose.onNodeWithText("管理分类").performClick()
+    compose.onNodeWithContentDescription("管理分类").performClick()
     compose.onNodeWithText("添加分类").assertExists()
     compose.onNodeWithText("添加分类").performClick()
     compose.onNodeWithText("分类名称", substring = true).assertExists()

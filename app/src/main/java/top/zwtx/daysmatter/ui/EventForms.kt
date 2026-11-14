@@ -6,22 +6,14 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,16 +26,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import org.json.JSONObject
 import top.zwtx.daysmatter.MainViewModel
 import top.zwtx.daysmatter.data.LocalReminder
-import org.json.JSONObject
 import java.time.LocalDate
 import java.time.ZoneId
 
 @Composable
 fun EventEditorScreen(
-  vm: MainViewModel, eventId: Int?, onSaved: (Int) -> Unit, contentPadding: PaddingValues
+  vm: MainViewModel, eventId: Int?, onSaved: (Int) -> Unit,
+  onBack: () -> Unit = {}
 ) {
+  val p = AppTheme.colors
   val existing = vm.snapshot?.events?.find { it.id == eventId }
   val initialLocal = eventId?.let(vm::localReminder) ?: LocalReminder()
   val categories = vm.snapshot?.categories.orEmpty()
@@ -75,102 +69,126 @@ fun EventEditorScreen(
     if (!granted) vm.showMessage("需要通知权限才能开启手机提醒")
   }
 
-  Column(
-    Modifier.fillMaxSize().padding(contentPadding).verticalScroll(rememberScrollState())
-      .padding(AppDimens.pageGutter),
-    verticalArrangement = Arrangement.spacedBy(AppDimens.sectionGap)
+  AppColumnPage(
+    title = if (eventId == null) "添加倒数日" else "编辑倒数日",
+    subtitle = "日期、分类与提醒",
+    onBack = onBack,
+    bottomPadding = 40.dp
   ) {
-    FormSection("基本信息") {
-      OutlinedTextField(name, { name = it }, label = { FormFieldLabel("事件名称", required = true) },
-        singleLine = true, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth())
-      SelectionField("日期类型", dateType.toString(), listOf("0" to "公历", "1" to "农历"), { dateType = it.toInt() })
-      if (dateType == 0) {
-        SolarDateField("目标日期", targetDate, { targetDate = it }, required = true)
-      } else {
-        FormFieldLabel("目标日期", required = true)
-        OutlinedButton(onClick = { showLunarPicker = true },
-          modifier = Modifier.fillMaxWidth().height(AppDimens.fieldHeight),
-          shape = MaterialTheme.shapes.medium) {
-          Text("${lunarLabel(targetDate) ?: "农历日期"} · $targetDate")
-        }
-      }
-      if (categories.isEmpty()) {
-        Text("添加倒数日之前，需要先创建分类")
-        TextButton(onClick = { showQuickCategory = true }) { Text("添加第一个分类") }
-      } else {
-        SelectionField(
-          "分类", categoryId.toString(), categories.map { it.id.toString() to it.name },
-          { categoryId = it.toInt() }, required = true
-        )
-      }
-    }
-    FormSection("重复与展示") {
-      SelectionField(
-        "重复类型", repeatType.toString(),
-        listOf("0" to "不重复", "1" to "按天", "2" to "按周", "3" to "按月", "4" to "按年"),
-        { repeatType = it.toInt() }
-      )
-      if (repeatType != 0) {
-        OutlinedTextField(
-          repeatValue, { repeatValue = it },
-          label = { FormFieldLabel("每隔多少${listOf("", "天", "周", "月", "年")[repeatType]}", required = true) },
-          singleLine = true, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()
-        )
-      }
-      Row(verticalAlignment = Alignment.CenterVertically) {
-        Text("置顶", modifier = Modifier.weight(1f))
-        Switch(pinned, { pinned = it })
-      }
-    }
-    FormSection("提醒") {
-      Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-          Text("站外提醒", style = MaterialTheme.typography.titleSmall)
-          Text("通过 Webhook 渠道发送", style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Switch(webhookEnabled, { webhookEnabled = it })
-      }
-      if (webhookEnabled) {
-        if (channels.isEmpty()) Text("先到“我的 → Webhook 渠道”添加并启用渠道",
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant)
-        SelectionField("提醒渠道", channelId.toString(), channels.map { it.id.toString() to it.name },
-          { channelId = it.toInt() }, required = true)
-        OutlinedTextField(remindTitle, { remindTitle = it }, label = { Text("提醒标题（可选）") },
-          shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth())
-        OutlinedTextField(remindContent, { remindContent = it }, label = { Text("提醒内容（可选）") },
-          minLines = 3, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth())
-        Text("可使用 {{event_name}}、{{target_date}}、{{days}}", style = MaterialTheme.typography.bodySmall)
-        SelectionField("提前提醒", advanceDays.toString(), (0..7).map { it.toString() to "$it 天" }, { advanceDays = it.toInt() })
-        TimeField("提醒时间（北京时间）", remindTime, { remindTime = it })
-      }
-      HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-      Row(verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-          Text("本机通知", style = MaterialTheme.typography.titleSmall)
-          Text("只在这台设备上提醒", style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Switch(localEnabled, { enabled ->
-          if (enabled && Build.VERSION.SDK_INT >= 33 &&
-            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-          ) {
-            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-          } else {
-            localEnabled = enabled
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+      SectionLabel("基本信息")
+      InsetCard {
+        Column {
+          AppTextField(name, { name = it }, "事件名称", required = true, placeholder = "例如：妈妈的生日")
+          GroupDivider()
+          Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FieldLabel("日期类型")
+            SegmentedControl(listOf("公历", "农历"), dateType, { dateType = it })
           }
-        })
-      }
-      if (localEnabled) {
-        SelectionField("提前提醒", localAdvance.toString(), (0..7).map { it.toString() to "$it 天" }, { localAdvance = it.toInt() })
-        TimeField("提醒时间（北京时间）", localTime, { localTime = it })
-        Text("系统省电策略可能让通知稍晚送达；断网期间保留已安排的下一次提醒。",
-          style = MaterialTheme.typography.bodySmall,
-          color = MaterialTheme.colorScheme.onSurfaceVariant)
+          GroupDivider()
+          if (dateType == 0) {
+            SolarDateField("目标日期", targetDate, { targetDate = it }, required = true)
+          } else {
+            FieldValueRow(
+              label = "目标日期",
+              value = (lunarLabel(targetDate) ?: "农历日期") + " · " + targetDate,
+              onClick = { showLunarPicker = true },
+              required = true
+            )
+          }
+          if (categories.isEmpty()) {
+            GroupDivider()
+            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+              verticalArrangement = Arrangement.spacedBy(4.dp)) {
+              Text("添加倒数日之前，需要先创建分类", style = AppType.footnote, color = p.labelSecondary)
+              TextButton(onClick = { showQuickCategory = true }) { Text("添加第一个分类") }
+            }
+          } else {
+            GroupDivider()
+            SelectionField(
+              "分类", categoryId.toString(), categories.map { it.id.toString() to it.name },
+              { categoryId = it.toInt() }, required = true
+            )
+          }
+        }
       }
     }
-    Button(onClick = {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+      SectionLabel("重复与展示")
+      InsetCard {
+        Column {
+          SelectionField(
+            "重复类型", repeatType.toString(),
+            listOf("0" to "不重复", "1" to "按天", "2" to "按周", "3" to "按月", "4" to "按年"),
+            { repeatType = it.toInt() }
+          )
+          if (repeatType != 0) {
+            GroupDivider()
+            AppTextField(
+              repeatValue, { repeatValue = it },
+              "每隔多少" + listOf("", "天", "周", "月", "年")[repeatType],
+              required = true
+            )
+          }
+          GroupDivider()
+          SwitchRow("置顶", pinned, { pinned = it }, subtitle = "在列表中优先展示")
+        }
+      }
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+      SectionLabel("提醒")
+      InsetCard {
+        Column {
+          SwitchRow(
+            "站外提醒", webhookEnabled, { webhookEnabled = it },
+            subtitle = "通过 Webhook 渠道发送"
+          )
+          if (webhookEnabled) {
+            GroupDivider()
+            if (channels.isEmpty()) {
+              NoteRow("先到「我的 → 站外提醒」添加并启用渠道。")
+            } else {
+              SelectionField("提醒渠道", channelId.toString(), channels.map { it.id.toString() to it.name },
+                { channelId = it.toInt() }, required = true)
+            }
+            GroupDivider()
+            AppTextField(remindTitle, { remindTitle = it }, "提醒标题（可选）")
+            GroupDivider()
+            AppTextField(remindContent, { remindContent = it }, "提醒内容（可选）", singleLine = false, minLines = 3)
+            NoteRow("可使用 {{event_name}}、{{target_date}}、{{days}}。")
+            GroupDivider()
+            SelectionField("提前提醒", advanceDays.toString(), (0..7).map { it.toString() to it.toString() + " 天" },
+              { advanceDays = it.toInt() })
+            GroupDivider()
+            TimeField("提醒时间（北京时间）", remindTime, { remindTime = it })
+          }
+          GroupDivider()
+          SwitchRow(
+            "本机通知", localEnabled,
+            { enabled ->
+              if (enabled && Build.VERSION.SDK_INT >= 33 &&
+                context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+              ) {
+                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+              } else {
+                localEnabled = enabled
+              }
+            },
+            subtitle = "只在这台设备上提醒"
+          )
+          if (localEnabled) {
+            GroupDivider()
+            SelectionField("提前提醒", localAdvance.toString(), (0..7).map { it.toString() to it.toString() + " 天" },
+              { localAdvance = it.toInt() })
+            GroupDivider()
+            TimeField("提醒时间（北京时间）", localTime, { localTime = it })
+            NoteRow("系统省电策略可能让通知稍晚送达；断网期间保留已安排的下一次提醒。")
+          }
+        }
+      }
+    }
+    PrimaryButton("保存倒数日", onClick = {
       val step = repeatValue.toIntOrNull()
       when {
         name.isBlank() || name.length > 100 -> vm.showMessage("事件名称必填，且不能超过 100 字")
@@ -194,14 +212,13 @@ fun EventEditorScreen(
               .put("remind_title", remindTitle.trim())
               .put("remind_content", remindContent.trim())
               .put("advance_days", advanceDays)
-              .put("remind_time", "$remindTime:00")
+              .put("remind_time", remindTime + ":00")
           }
           vm.saveEvent(eventId, body, LocalReminder(localEnabled, localAdvance, localTime), onSaved)
         }
       }
-    }, enabled = !vm.busy, modifier = Modifier.fillMaxWidth().height(AppDimens.controlHeight)) {
-      Text("保存倒数日")
-    }
+    }, enabled = !vm.busy, loading = vm.busy)
+    Spacer(Modifier.height(12.dp))
   }
 
   if (showLunarPicker) {
@@ -211,41 +228,38 @@ fun EventEditorScreen(
     }
   }
   if (showQuickCategory) {
-    AlertDialog(
-      onDismissRequest = { showQuickCategory = false },
-      title = { Text("添加分类") },
-      text = {
-        OutlinedTextField(
-          quickCategoryName, { quickCategoryName = it }, label = { FormFieldLabel("分类名称", required = true) },
-          singleLine = true, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth()
-        )
-      },
-      confirmButton = {
-        TextButton(onClick = {
-          if (quickCategoryName.isBlank()) {
-            vm.showMessage("请填写分类名称")
-          } else {
-            val body = JSONObject()
-              .put("category_name", quickCategoryName.trim())
-              .put("color", "#6366f1")
-              .put("icon", "folder")
-            vm.write("POST", "/categories", body) { result ->
-              showQuickCategory = false
-              quickCategoryName = ""
-              categoryId = result.getInt("category_id")
-            }
+    AppDialog(
+      title = "添加分类",
+      confirmLabel = "创建",
+      confirmEnabled = !vm.busy,
+      onDismiss = { showQuickCategory = false },
+      onConfirm = {
+        if (quickCategoryName.isBlank()) {
+          vm.showMessage("请填写分类名称")
+        } else {
+          val body = JSONObject()
+            .put("category_name", quickCategoryName.trim())
+            .put("color", "#6366f1")
+            .put("icon", "folder")
+          vm.write("POST", "/categories", body) { result ->
+            showQuickCategory = false
+            quickCategoryName = ""
+            categoryId = result.getInt("category_id")
           }
-        }, enabled = !vm.busy) { Text("创建") }
-      },
-      dismissButton = { TextButton(onClick = { showQuickCategory = false }) { Text("取消") } }
-    )
+        }
+      }
+    ) {
+      InsetCard {
+        AppTextField(quickCategoryName, { quickCategoryName = it }, "分类名称", required = true)
+      }
+    }
   }
 }
 
 @Composable
 fun SubEventEditorScreen(
   vm: MainViewModel, parentEventId: Int, subEventId: Int?, onSaved: () -> Unit,
-  contentPadding: PaddingValues
+  onBack: () -> Unit = {}
 ) {
   val existing = vm.snapshot?.events?.find { it.id == parentEventId }?.subEvents?.find { it.id == subEventId }
   var name by remember(subEventId) { mutableStateOf(existing?.name.orEmpty()) }
@@ -255,27 +269,36 @@ fun SubEventEditorScreen(
   var dateType by remember(subEventId) { mutableIntStateOf(existing?.dateType ?: 0) }
   var showLunarPicker by remember { mutableStateOf(false) }
 
-  Column(
-    Modifier.fillMaxSize().padding(contentPadding).verticalScroll(rememberScrollState())
-      .padding(AppDimens.pageGutter),
-    verticalArrangement = Arrangement.spacedBy(AppDimens.sectionGap)
+  AppColumnPage(
+    title = if (subEventId == null) "添加子事件" else "编辑子事件",
+    subtitle = "这个日子里的一个节点",
+    onBack = onBack,
+    bottomPadding = 40.dp
   ) {
-    FormSection("子事件信息") {
-      OutlinedTextField(name, { name = it }, label = { FormFieldLabel("子事件名称", required = true) },
-        shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth())
-      SelectionField("日期类型", dateType.toString(), listOf("0" to "公历", "1" to "农历"), { dateType = it.toInt() })
-      if (dateType == 0) {
-        SolarDateField("目标日期", targetDate, { targetDate = it }, required = true)
-      } else {
-        FormFieldLabel("目标日期", required = true)
-        OutlinedButton(onClick = { showLunarPicker = true },
-          modifier = Modifier.fillMaxWidth().height(AppDimens.fieldHeight),
-          shape = MaterialTheme.shapes.medium) {
-          Text("${lunarLabel(targetDate) ?: "农历日期"} · $targetDate")
+    SectionLabel("子事件信息")
+    InsetCard {
+      Column {
+        AppTextField(name, { name = it }, "子事件名称", required = true, placeholder = "例如：出发那天")
+        GroupDivider()
+        Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+          verticalArrangement = Arrangement.spacedBy(8.dp)) {
+          FieldLabel("日期类型")
+          SegmentedControl(listOf("公历", "农历"), dateType, { dateType = it })
+        }
+        GroupDivider()
+        if (dateType == 0) {
+          SolarDateField("目标日期", targetDate, { targetDate = it }, required = true)
+        } else {
+          FieldValueRow(
+            label = "目标日期",
+            value = (lunarLabel(targetDate) ?: "农历日期") + " · " + targetDate,
+            onClick = { showLunarPicker = true },
+            required = true
+          )
         }
       }
     }
-    Button(onClick = {
+    PrimaryButton("保存子事件", onClick = {
       if (name.isBlank() || name.length > 100) {
         vm.showMessage("子事件名称必填，且不能超过 100 字")
       } else {
@@ -285,13 +308,12 @@ fun SubEventEditorScreen(
           .put("date_type", dateType)
         vm.write(
           if (subEventId == null) "POST" else "PUT",
-          if (subEventId == null) "/events/$parentEventId/sub-events" else "/sub-events/$subEventId",
+          if (subEventId == null) "/events/" + parentEventId + "/sub-events" else "/sub-events/" + subEventId,
           body, { onSaved() }
         )
       }
-    }, enabled = !vm.busy, modifier = Modifier.fillMaxWidth().height(AppDimens.controlHeight)) {
-      Text("保存子事件")
-    }
+    }, enabled = !vm.busy, loading = vm.busy)
+    Spacer(Modifier.height(12.dp))
   }
   if (showLunarPicker) {
     LunarPickerDialog(targetDate, onDismiss = { showLunarPicker = false }) {

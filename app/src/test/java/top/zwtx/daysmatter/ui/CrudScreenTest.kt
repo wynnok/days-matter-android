@@ -99,11 +99,11 @@ class CrudScreenTest {
     compose.setContent {
       DaysMatterTheme(false) {
         if (submitted.value) Text("已提交") else when (screen) {
-          "category" -> CategoryEditorScreen(vm, 1, { submitted.value = true }, PaddingValues())
-          "event" -> EventEditorScreen(vm, 1, { submitted.value = true }, PaddingValues())
-          "sub" -> SubEventEditorScreen(vm, 1, 11, { submitted.value = true }, PaddingValues())
-          "detail" -> EventDetailScreen(vm, 1, {}, {}, PaddingValues(), vm.snapshot)
-          else -> CategoryListScreen(vm, {}, {}, PaddingValues())
+          "category" -> CategoryEditorScreen(vm, 1, { submitted.value = true })
+          "event" -> EventEditorScreen(vm, 1, { submitted.value = true })
+          "sub" -> SubEventEditorScreen(vm, 1, 11, { submitted.value = true })
+          "detail" -> EventDetailScreen(vm, 1, {}, {}, vm.snapshot)
+          else -> CategoryListScreen(vm, {}, {})
         }
         vm.message?.let { Text(it) }
       }
@@ -142,9 +142,9 @@ class CrudScreenTest {
     compose.onNodeWithText("已提交").assertExists()
   }
 
-  @Test fun categoryListBlocksDeletionWhileAnEventUsesIt() {
-    content("list")
-    compose.onNodeWithContentDescription("删除分类").performClick()
+  @Test fun categoryEditorBlocksDeletionWhileAnEventUsesIt() {
+    content("category")
+    compose.onNodeWithContentDescription("删除分类").performScrollTo().performClick()
     compose.onNodeWithText("删除", substring = false).performClick()
     compose.onNodeWithText("请先移动或删除该分类下的事件").assertExists()
     org.junit.Assert.assertEquals(0, writes.get())

@@ -1,20 +1,29 @@
 package top.zwtx.daysmatter.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.nlf.calendar.Lunar
 import com.nlf.calendar.LunarMonth
@@ -25,7 +34,7 @@ import java.time.LocalDate
 fun lunarLabel(solarDate: String): String? = try {
   val date = LocalDate.parse(solarDate)
   val lunar = Solar.fromYmd(date.year, date.monthValue, date.dayOfMonth).lunar
-  "农历 ${lunar.year} 年${lunar.monthInChinese}月${lunar.dayInChinese}"
+  "农历 " + lunar.year + " 年" + lunar.monthInChinese + "月" + lunar.dayInChinese
 } catch (_: Exception) {
   null
 }
@@ -52,27 +61,72 @@ fun LunarPickerDialog(initialSolarDate: String, onDismiss: () -> Unit, onSelect:
   var day by remember(initialSolarDate) { mutableIntStateOf(initialLunar?.day ?: 1) }
   val selectedDay = day.coerceIn(1, dayCount)
 
-  AlertDialog(
-    onDismissRequest = onDismiss,
-    title = { Text("选择农历日期") },
-    text = {
-      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(yearText, { yearText = it }, label = { FormFieldLabel("农历年份（1900–2100）", required = true) },
-          singleLine = true, shape = MaterialTheme.shapes.medium, modifier = Modifier.fillMaxWidth())
-        SelectionField("月份", selectedMonth.toString(), months.map {
-          it.toString() to if (it < 0) "闰${-it}月" else "${it}月"
-        }, { month = it.toInt() })
-        SelectionField("日期", selectedDay.toString(), (1..dayCount).map { it.toString() to "${it}日" }, { day = it.toInt() })
+  AppDialog(
+    title = "选择农历日期",
+    confirmLabel = "确定",
+    confirmEnabled = year != null,
+    onConfirm = {
+      if (year != null) {
+        runCatching { Lunar.fromYmd(year, selectedMonth, selectedDay).solar.toYmd() }
+          .onSuccess(onSelect)
       }
     },
-    confirmButton = {
-      TextButton(onClick = {
-        if (year != null) {
-          runCatching { Lunar.fromYmd(year, selectedMonth, selectedDay).solar.toYmd() }
-            .onSuccess(onSelect)
-        }
-      }, enabled = year != null) { Text("确定") }
-    },
-    dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } }
-  )
+    onDismiss = onDismiss
+  ) {
+    InsetCard {
+      Column(Modifier.fillMaxWidth()) {
+        AppTextField(yearText, { yearText = it }, "农历年份（1900–2100）", required = true)
+        GroupDivider()
+        MenuRow(
+          label = "月份",
+          value = if (selectedMonth < 0) "闰" + (-selectedMonth) + "月" else selectedMonth.toString() + "月",
+          choices = months.map {
+            it.toString() to if (it < 0) "闰" + (-it) + "月" else it.toString() + "月"
+          },
+          onSelect = { month = it.toInt() }
+        )
+        GroupDivider()
+        MenuRow(
+          label = "日期",
+          value = selectedDay.toString() + "日",
+          choices = (1..dayCount).map { it.toString() to it.toString() + "日" },
+          onSelect = { day = it.toInt() }
+        )
+      }
+    }
+  }
+}
+
+/** Compact picker row used inside dialogs, where a bottom sheet would stack windows. */
+@Composable
+private fun MenuRow(
+  label: String,
+  value: String,
+  choices: List<Pair<String, String>>,
+  onSelect: (String) -> Unit
+) {
+  var expanded by remember { mutableStateOf(false) }
+  Box {
+    Row(
+      Modifier.fillMaxWidth().clickable(role = Role.Button) { expanded = true }
+        .padding(horizontal = 16.dp, vertical = 14.dp),
+      verticalAlignment = Alignment.CenterVertically
+    ) {
+      Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        FieldLabel(label)
+        Text(value, style = AppType.body, color = AppTheme.colors.label)
+      }
+      Icon(Icons.Outlined.ExpandMore, "选择" + label, tint = AppTheme.colors.labelTertiary,
+        modifier = Modifier.size(18.dp))
+    }
+    DropdownMenu(
+      expanded = expanded,
+      onDismissRequest = { expanded = false },
+      modifier = Modifier.widthIn(min = 180.dp, max = 260.dp)
+    ) {
+      choices.forEach { (raw, title) ->
+        DropdownMenuItem(text = { Text(title) }, onClick = { onSelect(raw); expanded = false })
+      }
+    }
+  }
 }

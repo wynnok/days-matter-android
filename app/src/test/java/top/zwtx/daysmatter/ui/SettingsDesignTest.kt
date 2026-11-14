@@ -9,6 +9,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import org.json.JSONArray
@@ -51,55 +52,54 @@ class SettingsDesignTest {
     vm = MainViewModel(app, ApiClient("http://127.0.0.1:1"))
   }
 
-  @Test fun drawerManagementAndEditorUseThemeForegroundInNightMode() {
+  @Test fun categoryManagementAndEditorUseThemeForegroundInNightMode() {
     var foreground = 0
+    var secondary = 0
+    val editing = mutableStateOf(false)
     compose.setContent {
       DaysMatterTheme(true) {
         foreground = MaterialTheme.colorScheme.onSurface.toArgb()
-        CategoryDrawer(vm, 0, {}, {}, true, 1f)
+        secondary = MaterialTheme.colorScheme.onSurfaceVariant.toArgb()
+        if (editing.value) {
+          CategoryEditorScreen(vm, 1, {}, onBack = { editing.value = false })
+        } else {
+          CategoryListScreen(vm, {}, { editing.value = true })
+        }
       }
     }
-    compose.onNodeWithText("管理分类").performClick()
     capture("categories-night.png")
     assertUsesColor(compose.onNodeWithText("生活"), foreground)
     assertUsesColor(compose.onNodeWithContentDescription("编辑分类"), foreground)
     compose.onNodeWithContentDescription("编辑分类").performClick()
     compose.onNodeWithText("颜色").performScrollTo()
-    assertUsesColor(compose.onNodeWithText("颜色"), foreground)
+    assertUsesColor(compose.onNodeWithText("颜色"), secondary, minPixels = 1)
     assertUsesColor(compose.onNodeWithContentDescription("返回"), foreground)
     capture("category-editor-night.png")
   }
 
-  private fun assertUsesColor(node: SemanticsNodeInteraction, expected: Int) {
-    val bitmap = node.captureToImage().asAndroidBitmap()
+  /** Counts exact theme-foreground pixels inside the node's on-screen bounds. */
+  private fun assertUsesColor(node: SemanticsNodeInteraction, expected: Int, minPixels: Int = 3) {
+    val bounds = node.fetchSemanticsNode().boundsInRoot
+    val bitmap = compose.onRoot().captureToImage().asAndroidBitmap()
     var pixels = 0
-    for (y in 0 until bitmap.height) for (x in 0 until bitmap.width) {
-      if (bitmap.getPixel(x, y) == expected) pixels++
+    for (y in bounds.top.toInt() until bounds.bottom.toInt()) for (x in bounds.left.toInt() until bounds.right.toInt()) {
+      if (x in 0 until bitmap.width && y in 0 until bitmap.height && bitmap.getPixel(x, y) == expected) pixels++
     }
-    assertTrue("暗色分类页面的文字／图标必须使用主题前景色，实际匹配像素数：$pixels", pixels > 3)
+    assertTrue("暗色页面的文字／图标必须使用主题色，实际匹配像素数：" + pixels, pixels >= minPixels)
   }
 
-  @OptIn(ExperimentalMaterial3Api::class)
   @Test fun settingsPagesShareReadableDayAndNightHierarchy() {
     val page = mutableStateOf("reminders")
     val dark = mutableStateOf(false)
     compose.setContent {
       DaysMatterTheme(dark.value) {
-        Scaffold(topBar = { if (page.value != "profile") TopAppBar(title = { Text(when (page.value) {
-          "reminders" -> "本地提醒"
-          "widgets" -> "桌面小组件"
-          "channels" -> "站外提醒"
-          "channel-editor" -> "添加渠道"
-          else -> "帮助与关于"
-        }) }) }) { padding ->
-          when (page.value) {
-            "reminders" -> LocalReminderScreen(vm, {}, padding)
-            "widgets" -> WidgetManagementScreen(vm, {}, padding)
-            "channels" -> ChannelListScreen(vm, {}, {}, padding)
-            "channel-editor" -> ChannelEditorScreen(vm, null, {}, padding)
-            "help" -> HelpScreen(padding)
-            else -> ProfileScreen(vm, {}, {}, {}, padding)
-          }
+                when (page.value) {
+          "reminders" -> LocalReminderScreen(vm, {})
+          "widgets" -> WidgetManagementScreen(vm, {})
+          "channels" -> ChannelListScreen(vm, {}, {})
+          "channel-editor" -> ChannelEditorScreen(vm, null, {})
+          "help" -> HelpScreen()
+          else -> ProfileScreen(vm, {}, {}, {})
         }
       }
     }

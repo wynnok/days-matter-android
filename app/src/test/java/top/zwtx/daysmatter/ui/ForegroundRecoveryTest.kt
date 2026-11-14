@@ -96,7 +96,7 @@ class ForegroundRecoveryTest {
     clock.now = clock.now.plusSeconds(5 * 86400)
     compose.setContent {
       val display = vm.snapshot!!.copy(events = vm.snapshot!!.events.map { it.forDisplay(clock.instant()) })
-      DaysMatterTheme(false) { HomeScreen(display, vm.gridMode, vm.offline, vm.syncFailed, vm.refreshing, 0, {}, {}, Modifier, PaddingValues()) }
+      DaysMatterTheme(false) { HomeScreen(display, vm.gridMode, vm.offline, vm.syncFailed, vm.refreshing, 0, {}, {}, {}, {}, {}) }
     }
     compose.onAllNodesWithText("5")[0].assertExists()
     compose.onAllNodesWithText("天前")[0].assertExists()

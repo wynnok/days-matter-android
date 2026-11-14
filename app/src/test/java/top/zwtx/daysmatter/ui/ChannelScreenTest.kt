@@ -102,7 +102,7 @@ class ChannelScreenTest {
   private fun showList() {
     compose.setContent {
       DaysMatterTheme(false) {
-        ChannelListScreen(vm, {}, {}, PaddingValues())
+        ChannelListScreen(vm, {}, {})
         vm.message?.let { Text(it) }
       }
     }
@@ -111,7 +111,7 @@ class ChannelScreenTest {
   private fun showEditor(onSaved: () -> Unit = {}) {
     compose.setContent {
       DaysMatterTheme(false) {
-        ChannelEditorScreen(vm, 7, onSaved, PaddingValues())
+        ChannelEditorScreen(vm, 7, onSaved)
         vm.message?.let { Text(it) }
       }
     }
