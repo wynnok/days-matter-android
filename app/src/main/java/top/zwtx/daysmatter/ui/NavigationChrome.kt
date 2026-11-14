@@ -1,7 +1,6 @@
 package top.zwtx.daysmatter.ui
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -19,17 +18,16 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.EventNote
-import androidx.compose.material.icons.filled.PersonOutline
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.ViewAgenda
 import androidx.compose.material.icons.filled.ViewModule
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,26 +37,30 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.selectableGroup
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.HazeStyle
+import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
-import dev.chrisbanes.haze.materials.ExperimentalHazeMaterialsApi
-import dev.chrisbanes.haze.materials.HazeMaterials
 import top.zwtx.daysmatter.data.Category
 import top.zwtx.daysmatter.R
 
 internal val FloatingTabBottomGap = 10.dp
 
 @Composable
-private fun floatingTabHeight() = if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f) 66.dp else AppMetric.tabBarHeight
+private fun floatingTabHeight() = with(LocalDensity.current) {
+  val contentHeight = AppMetric.tabIconSize + AppType.tabLabel.lineHeight.toDp() +
+    2.dp + AppMetric.tabBarInset * 4
+  maxOf(AppMetric.tabBarHeight, contentHeight)
+}
 
 @Composable
 internal fun floatingTabContentClearance() = floatingTabHeight() + FloatingTabBottomGap + 30.dp
@@ -144,26 +146,45 @@ fun CategoryStrip(
   }
 }
 
-@OptIn(ExperimentalHazeMaterialsApi::class)
 @Composable
 fun GlassCapsule(
   hazeState: HazeState,
   modifier: Modifier = Modifier,
-  shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(26.dp),
+  shape: androidx.compose.ui.graphics.Shape = CircleShape,
   content: @Composable BoxScope.() -> Unit
 ) {
   val p = AppTheme.colors
   Box(
     modifier
-      .shadow(10.dp, shape, ambientColor = Color.Black.copy(alpha = 0.10f), spotColor = Color.Black.copy(alpha = 0.10f))
+      .shadow(12.dp, shape, ambientColor = p.glassShadow.copy(alpha = 0.08f), spotColor = p.glassShadow.copy(alpha = 0.12f))
       .clip(shape)
-      .hazeEffect(state = hazeState, style = HazeMaterials.ultraThin(containerColor = p.glass.copy(alpha = 0.25f)))
-      .background(
-        Brush.verticalGradient(
-          listOf(p.glass.copy(alpha = if (p.isDark) 0.94f else 0.9f), p.glass.copy(alpha = if (p.isDark) 0.86f else 0.82f))
+      .hazeEffect(
+        state = hazeState,
+        style = HazeStyle(
+          backgroundColor = p.canvas,
+          tints = listOf(HazeTint(p.glass)),
+          blurRadius = AppMetric.glassBlurRadius,
+          noiseFactor = 0f,
+          fallbackTint = HazeTint(p.surface.copy(alpha = 0.94f))
         )
       )
-      .border(AppMetric.hairline, p.glassEdge, shape),
+      .background(
+        Brush.verticalGradient(
+          0f to p.glassHighlight.copy(alpha = if (p.isDark) 0.08f else 0.24f),
+          0.42f to Color.Transparent,
+          1f to p.glassHighlight.copy(alpha = if (p.isDark) 0.03f else 0.08f)
+        )
+      )
+      .border(
+        1.dp,
+        Brush.linearGradient(
+          0f to p.glassHighlight.copy(alpha = 0.8f),
+          0.28f to p.glassEdge,
+          0.62f to p.glassHighlight.copy(alpha = 0.12f),
+          1f to p.glassHighlight.copy(alpha = 0.52f)
+        ),
+        shape
+      ),
     content = content
   )
 }
@@ -179,30 +200,33 @@ fun FloatingTabBar(
 ) {
   val p = AppTheme.colors
   val height = floatingTabHeight()
-  Box(modifier.fillMaxWidth().padding(horizontal = 34.dp).navigationBarsPadding()) {
+  Box(modifier.fillMaxWidth().padding(horizontal = AppMetric.gutter).navigationBarsPadding()) {
     GlassCapsule(hazeState) {
       Row(
-        Modifier.fillMaxWidth().height(height).padding(horizontal = 6.dp, vertical = 6.dp),
+        Modifier.fillMaxWidth().height(height).padding(AppMetric.tabBarInset).semantics { selectableGroup() },
         verticalAlignment = Alignment.CenterVertically
       ) {
         TabItem("记录", selectedPage == "home", Icons.AutoMirrored.Filled.EventNote, onHome, Modifier.weight(1f))
-        Box(Modifier.width(58.dp), contentAlignment = Alignment.Center) {
+        Box(Modifier.width(76.dp), contentAlignment = Alignment.Center) {
           TapArea(
             onClick = onAdd,
             role = Role.Button,
             scale = 0.92f,
-            modifier = Modifier.size(44.dp)
+            modifier = Modifier.size(AppMetric.tabAddWidth, AppMetric.tabAddHeight)
           ) {
             Box(
-              Modifier.fillMaxSize().clip(CircleShape).background(p.accent),
+              Modifier.fillMaxSize().clip(CircleShape)
+                .background(Brush.horizontalGradient(listOf(p.accent.copy(alpha = 0.78f), p.accent)))
+                .background(Brush.verticalGradient(listOf(p.glassHighlight.copy(alpha = 0.22f), Color.Transparent)))
+                .border(AppMetric.hairline, p.glassHighlight.copy(alpha = 0.32f), CircleShape),
               contentAlignment = Alignment.Center
             ) {
               Icon(painterResource(R.drawable.ic_action_add), "添加倒数日",
-                tint = p.onAccent, modifier = Modifier.size(22.dp))
+                tint = p.onAccent, modifier = Modifier.size(26.dp))
             }
           }
         }
-        TabItem("我的", selectedPage == "profile", Icons.Default.PersonOutline, onProfile, Modifier.weight(1f))
+        TabItem("我的", selectedPage == "profile", Icons.Default.Person, onProfile, Modifier.weight(1f))
       }
     }
   }
@@ -218,25 +242,30 @@ private fun TabItem(
 ) {
   val p = AppTheme.colors
   val foreground by animateColorAsState(
-    if (selected) p.accent else p.labelSecondary,
+    if (selected) p.glassSelectedLabel else p.label,
     animationSpec = androidx.compose.animation.core.tween(Motion.fade), label = "tabForeground"
   )
   val indicator by animateColorAsState(
-    if (selected) p.accent.copy(alpha = 0.10f) else Color.Transparent,
+    if (selected) p.glassSelection else Color.Transparent,
     animationSpec = androidx.compose.animation.core.tween(Motion.fade), label = "tabIndicator"
   )
-  TapArea(onClick = onClick, role = Role.Tab, scale = 0.94f, modifier = modifier.height(46.dp)) {
-    Row(
-      Modifier.fillMaxSize().clip(RoundedCornerShape(23.dp)).background(indicator),
-      horizontalArrangement = Arrangement.Center,
-      verticalAlignment = Alignment.CenterVertically
+  Box(modifier, contentAlignment = Alignment.Center) {
+    TapArea(
+      onClick = onClick, role = Role.Tab, scale = 0.94f,
+      modifier = Modifier.widthIn(max = 112.dp).fillMaxWidth().fillMaxHeight()
+        .semantics { this.selected = selected }
     ) {
-      Icon(icon, null, tint = foreground, modifier = Modifier.size(19.dp))
-      Spacer(Modifier.width(6.dp))
-      Text(
-        label, color = foreground,
-        style = if (selected) AppType.tabLabel.copy(fontWeight = FontWeight.SemiBold) else AppType.tabLabel
-      )
+      Column(
+        Modifier.fillMaxSize().clip(CircleShape).background(indicator),
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally
+      ) {
+        Icon(icon, null, tint = foreground, modifier = Modifier.size(AppMetric.tabIconSize))
+        Text(
+          label, color = foreground,
+          style = if (selected) AppType.tabLabel.copy(fontWeight = FontWeight.SemiBold) else AppType.tabLabel
+        )
+      }
     }
   }
 }

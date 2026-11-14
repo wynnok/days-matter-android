@@ -53,6 +53,10 @@ data class AppPalette(
   val glass: Color,
   val headerGlass: Color,
   val glassEdge: Color,
+  val glassHighlight: Color,
+  val glassShadow: Color,
+  val glassSelection: Color,
+  val glassSelectedLabel: Color,
   val scrim: Color,
   val tintOrange: Color,
   val tintGreen: Color,
@@ -85,9 +89,13 @@ val LightPalette = AppPalette(
   heroLabel = Color(0xFFF7F7F9),
   heroLabelSecondary = Color(0xFFA8A8B0),
   heroSeparator = Color(0x1FFFFFFF),
-  glass = Color(0xCCF7F7FA),
+  glass = Color(0x24F7F7FA),
   headerGlass = Color(0xFFF2F2F7),
-  glassEdge = Color(0x14000000),
+  glassEdge = Color(0x26000000),
+  glassHighlight = Color(0xFFFFFFFF),
+  glassShadow = Color(0xFF000000),
+  glassSelection = Color(0x52FFFFFF),
+  glassSelectedLabel = Color(0xFF0066D6),
   scrim = Color(0xFF000000),
   tintOrange = Color(0xFFFF9500),
   tintGreen = Color(0xFF34C759),
@@ -120,9 +128,13 @@ val DarkPalette = AppPalette(
   heroLabel = Color(0xFFF5F5F7),
   heroLabelSecondary = Color(0xFFA1A1A6),
   heroSeparator = Color(0x1FFFFFFF),
-  glass = Color(0xD91C1C1E),
+  glass = Color(0x30101012),
   headerGlass = Color(0xFF000000),
-  glassEdge = Color(0x1FFFFFFF),
+  glassEdge = Color(0x33FFFFFF),
+  glassHighlight = Color(0xFFFFFFFF),
+  glassShadow = Color(0xFF000000),
+  glassSelection = Color(0x24FFFFFF),
+  glassSelectedLabel = Color(0xFF8AC5FF),
   scrim = Color(0xFF000000),
   tintOrange = Color(0xFFFF9F0A),
   tintGreen = Color(0xFF30D158),
@@ -190,7 +202,12 @@ object AppMetric {
   val tileRadius = 12.dp
   val controlRadius = 14.dp
   val hairline = 0.6.dp
-  val tabBarHeight = 58.dp
+  val tabBarHeight = 66.dp
+  val tabBarInset = 6.dp
+  val tabIconSize = 24.dp
+  val tabAddWidth = 60.dp
+  val tabAddHeight = 44.dp
+  val glassBlurRadius = 12.dp
   val tabBarGap = 12.dp
   val headerCollapsed = 52.dp
   val chipHeight = 34.dp
