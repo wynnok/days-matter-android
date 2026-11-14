@@ -139,6 +139,13 @@ class AppDesignSnapshotTest {
     capture("new-home-scrolled.png")
   }
 
+  @Test fun homeScrolledDark() {
+    compose.setContent { Home(dark = true) }
+    compose.onRoot().performTouchInput { swipeUp(startY = 700f, endY = 220f) }
+    compose.waitForIdle()
+    capture("new-home-scrolled-dark.png")
+  }
+
   @Test fun homeEmpty() {
     compose.setContent {
       DaysMatterTheme(false) {
@@ -213,6 +220,11 @@ class AppDesignSnapshotTest {
   @Test fun categories() {
     compose.setContent { DaysMatterTheme(false) { CategoryListScreen(vm, {}, {}) } }
     capture("new-categories-light.png")
+  }
+
+  @Test fun categoriesDark() {
+    compose.setContent { DaysMatterTheme(true) { CategoryListScreen(vm, {}, {}) } }
+    capture("new-categories-dark.png")
   }
 
   @Test fun categoryEditor() {

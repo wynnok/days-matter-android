@@ -68,8 +68,9 @@ Countdown numerals use tabular figures so digits do not shift while they animate
 - gutter 20dp, grouped-card radius 20dp, hero radius 28dp, control radius 14dp, hairline 0.6dp;
 - header: 52dp row + 24dp context line when expanded, 52dp collapsed, plus the status-bar
   inset; both grow with the font scale so titles and subtitles never clip;
-- the header is transparent at rest and frosted once content scrolls beneath it, so dark
-  mode has no tinted band above the page;
+- the header material is the canvas tone (not the card tone): it paints nothing at rest and
+  switches to a canvas-coloured frosted sheet only once content slides under it, so neither
+  mode shows a raised band above the page;
 - motion: press spring (0.62 / 900), settle spring (0.84 / 340), page push 320ms fade + 1/6 slide.
   Only transform and alpha animate. Number changes cross-fade with a 6dp rise;
 - Compose honours the system animator duration scale, so "remove animations" reduces every

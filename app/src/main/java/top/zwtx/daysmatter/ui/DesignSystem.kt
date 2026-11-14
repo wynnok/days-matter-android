@@ -553,7 +553,8 @@ fun PageHeader(
   actions: @Composable RowScope.() -> Unit = {},
   collapsed: Boolean,
   hazeState: HazeState,
-  modifier: Modifier = Modifier
+  modifier: Modifier = Modifier,
+  scrollFraction: Float = if (collapsed) 1f else 0f
 ) {
   val p = AppTheme.colors
   val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
@@ -563,10 +564,21 @@ fun PageHeader(
   val height by animateDpAsState(if (collapsed) collapsedHeight else expanded, Motion.gentleDp, label = "headerHeight")
   val progress by animateFloatAsState(if (collapsed) 1f else 0f, Motion.settle, label = "headerProgress")
   val titleStart = if (onBack != null) 56.dp else AppMetric.gutter
+  // The material tracks the scroll itself, so content never shows through the bar while
+  // the collapse animation catches up. At the top it is fully transparent.
+  val materialAlpha = maxOf(progress, scrollFraction.coerceIn(0f, 1f))
+  val material = if (materialAlpha > 0.001f) {
+    Modifier.hazeEffect(
+      state = hazeState,
+      style = HazeMaterials.ultraThin(containerColor = p.headerGlass.copy(alpha = 0.45f * materialAlpha))
+    )
+  } else {
+    Modifier
+  }
   Column(
     modifier.fillMaxWidth().height(height).clipToBounds()
-      .hazeEffect(state = hazeState, style = HazeMaterials.ultraThin(containerColor = p.glass.copy(alpha = 0.12f + 0.3f * progress)))
-      .background(p.glass.copy(alpha = 0.04f + 0.86f * progress))
+      .then(material)
+      .background(p.headerGlass.copy(alpha = 0.92f * materialAlpha))
   ) {
     Spacer(Modifier.height(statusTop))
     Row(
@@ -641,6 +653,12 @@ fun AppListPage(
   val collapsed by remember(listState) {
     derivedStateOf { listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 24 }
   }
+  val scrollFraction by remember(listState) {
+    derivedStateOf {
+      if (listState.firstVisibleItemIndex > 0) 1f
+      else (listState.firstVisibleItemScrollOffset / 12f).coerceIn(0f, 1f)
+    }
+  }
   val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
   Box(Modifier.fillMaxSize().background(p.canvas)) {
     val list: @Composable () -> Unit = {
@@ -671,7 +689,8 @@ fun AppListPage(
       onBack = onBack,
       actions = actions,
       collapsed = collapsed,
-      hazeState = hazeState
+      hazeState = hazeState,
+      scrollFraction = scrollFraction
     )
   }
 }
@@ -689,6 +708,7 @@ fun AppColumnPage(
   val p = AppTheme.colors
   val scroll = rememberScrollState()
   val collapsed by remember(scroll) { derivedStateOf { scroll.value > 24 } }
+  val scrollFraction by remember(scroll) { derivedStateOf { (scroll.value / 12f).coerceIn(0f, 1f) } }
   val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
   Box(Modifier.fillMaxSize().background(p.canvas)) {
     Column(
@@ -707,7 +727,8 @@ fun AppColumnPage(
       onBack = onBack,
       actions = actions,
       collapsed = collapsed,
-      hazeState = hazeState
+      hazeState = hazeState,
+      scrollFraction = scrollFraction
     )
   }
 }
@@ -949,6 +970,7 @@ fun AppScrollPage(
   val p = AppTheme.colors
   val scroll = rememberScrollState()
   val collapsed by remember(scroll) { derivedStateOf { scroll.value > 24 } }
+  val scrollFraction by remember(scroll) { derivedStateOf { (scroll.value / 12f).coerceIn(0f, 1f) } }
   val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
   val navBottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
   Box(Modifier.fillMaxSize().background(p.canvas)) {
@@ -970,7 +992,8 @@ fun AppScrollPage(
       onBack = onBack,
       actions = actions,
       collapsed = collapsed,
-      hazeState = hazeState
+      hazeState = hazeState,
+      scrollFraction = scrollFraction
     )
   }
 }
