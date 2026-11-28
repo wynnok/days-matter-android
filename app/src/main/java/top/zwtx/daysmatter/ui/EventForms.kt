@@ -158,8 +158,7 @@ fun EventEditorScreen(
             AppTextField(remindContent, { remindContent = it }, "提醒内容（可选）", singleLine = false, minLines = 3)
             NoteRow("可使用 {{event_name}}、{{target_date}}、{{days}}。")
             GroupDivider()
-            SelectionField("提前提醒", advanceDays.toString(), (0..7).map { it.toString() to it.toString() + " 天" },
-              { advanceDays = it.toInt() })
+            AdvanceDaysField("提前提醒", advanceDays, { advanceDays = it })
             GroupDivider()
             TimeField("提醒时间（北京时间）", remindTime, { remindTime = it })
           }
@@ -179,8 +178,7 @@ fun EventEditorScreen(
           )
           if (localEnabled) {
             GroupDivider()
-            SelectionField("提前提醒", localAdvance.toString(), (0..7).map { it.toString() to it.toString() + " 天" },
-              { localAdvance = it.toInt() })
+            AdvanceDaysField("提前提醒", localAdvance, { localAdvance = it })
             GroupDivider()
             TimeField("提醒时间（北京时间）", localTime, { localTime = it })
             NoteRow("系统省电策略可能让通知稍晚送达；断网期间保留已安排的下一次提醒。")
@@ -197,6 +195,10 @@ fun EventEditorScreen(
         repeatType != 0 && (step == null || step !in 1..365) -> vm.showMessage("重复间隔应为 1–365")
         webhookEnabled && channelId == 0 -> vm.showMessage("请选择启用中的 Webhook 渠道")
         remindTitle.length > 50 || remindContent.length > 200 -> vm.showMessage("提醒标题或内容过长")
+        webhookEnabled && advanceDays !in 0..MAX_ADVANCE_DAYS ->
+          vm.showMessage("提前提醒天数应为 0–" + MAX_ADVANCE_DAYS + " 天")
+        localEnabled && localAdvance !in 0..MAX_ADVANCE_DAYS ->
+          vm.showMessage("本机通知的提前提醒天数应为 0–" + MAX_ADVANCE_DAYS + " 天")
         else -> {
           val body = JSONObject()
             .put("event_name", name.trim())
