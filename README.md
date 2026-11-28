@@ -103,7 +103,7 @@ See Cloudflare's [D1 setup guide](https://developers.cloudflare.com/d1/get-start
 
 ### Environment
 
-Open this repository in Android Studio and sync Gradle. The project uses AGP 9.4, Gradle 9.6, Compose BOM 2026.09.00, `compileSdk` 37, `targetSdk` 36, `minSdk` 26 (Android 8.0), a Gradle daemon on JDK 21, and JDK 17 bytecode.
+Open this repository in Android Studio and sync Gradle. The project uses AGP 9.4, Gradle 9.6, Compose BOM 2026.09.00, `compileSdk` 37, `targetSdk` 36, `minSdk` 26 (Android 8.0), JDK 17 bytecode, and a Gradle daemon that runs on whatever JVM launches the build (Gradle 9.6 needs JDK 17 or newer; Android Studio's bundled JBR 25 works).
 
 Configure your SDK path in Android Studio / the untracked `local.properties`. For a contained setup, use `.tools/android-sdk` and set **Gradle user home** to `.tools/gradle-home` using absolute paths. Gradle user home stores caches and must not be added to `PATH`. Keep machine-specific settings out of Git.
 

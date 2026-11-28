@@ -103,7 +103,7 @@ npm run dev
 
 ### 环境准备
 
-用 Android Studio 打开本仓库并同步 Gradle。项目使用 AGP 9.4、Gradle 9.6、Compose BOM 2026.09.00，`compileSdk` 为 37、`targetSdk` 为 36、`minSdk` 为 26（Android 8.0），Gradle 守护进程使用 JDK 21，编译目标为 JDK 17 字节码。
+用 Android Studio 打开本仓库并同步 Gradle。项目使用 AGP 9.4、Gradle 9.6、Compose BOM 2026.09.00，`compileSdk` 为 37、`targetSdk` 为 36、`minSdk` 为 26（Android 8.0），编译目标为 JDK 17 字节码，Gradle 守护进程跟随启动构建的 JVM（Gradle 9.6 要求 JDK 17 及以上，Android Studio 自带的 JBR 25 即可）。
 
 在 Android Studio 或未纳入版本控制的 `local.properties` 中设置 SDK 路径。需要项目内隔离时，可使用 `.tools/android-sdk`，并将 **Gradle user home** 设置为 `.tools/gradle-home`，两者均填写绝对路径。Gradle user home 用于存储缓存，无需添加到 `PATH`。机器专属配置不要提交到 Git。
 
