@@ -5,11 +5,14 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.Text
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import com.sun.net.httpserver.HttpServer
 import org.json.JSONArray
 import org.json.JSONObject
@@ -110,6 +113,12 @@ class LoadStatesScreenTest {
     }
   }
 
+  private fun assertHomeFooter(time: String) {
+    val footer = "上次成功获取：$time"
+    compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(footer))
+    compose.onNodeWithText(footer).assertExists()
+  }
+
   @Test fun missingResponseDataIsNotASuccessfulEmptyAccount() {
     missingData = true
     login()
@@ -137,15 +146,16 @@ class LoadStatesScreenTest {
     compose.onAllNodesWithText("已有日子", substring = true).assertCountEquals(2)
     compose.onNodeWithText("同步失败，显示上次成功获取的数据").assertExists()
     compose.onNodeWithText("重试同步").assertExists()
+    assertHomeFooter("10月6日 00:00")
     compose.runOnIdle { profileView.value = true }
-    compose.onNodeWithText("上次成功获取：10月6日 00:00").assertExists()
+    compose.onNodeWithText("上次成功获取：", substring = true).assertDoesNotExist()
     compose.runOnIdle { profileView.value = false }
     eventCode = 200
+    compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("重试同步"))
     compose.onNodeWithText("重试同步").performClick()
     waitForRequest()
     compose.onNodeWithText("同步失败，显示上次成功获取的数据").assertDoesNotExist()
-    compose.runOnIdle { profileView.value = true }
-    compose.onNodeWithText("上次成功获取：10月6日 01:00").assertExists()
+    assertHomeFooter("10月6日 01:00")
   }
 
   @Test fun expiredSessionShowsLoginAndClearsOldAccountData() {

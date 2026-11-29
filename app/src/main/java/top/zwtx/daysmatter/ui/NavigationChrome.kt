@@ -90,7 +90,7 @@ fun CategoryStrip(
   val p = AppTheme.colors
   val scroll = rememberScrollState()
   Row(
-    modifier.fillMaxWidth().height(AppMetric.chipHeight + 8.dp).padding(bottom = 8.dp),
+    modifier.fillMaxWidth().height(AppMetric.chipHeight),
     verticalAlignment = Alignment.CenterVertically
   ) {
     Box(Modifier.weight(1f).fillMaxHeight()) {
@@ -101,7 +101,6 @@ fun CategoryStrip(
       ) {
         FilterPill(
           label = "全部",
-          count = counts[-1] ?: 0,
           selected = selected == 0,
           onClick = { onSelect(0) }
         )

@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -31,7 +30,6 @@ import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Upload
 import androidx.compose.material.icons.outlined.Webhook
 import androidx.compose.material.icons.outlined.Widgets
@@ -57,11 +55,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -73,7 +75,6 @@ import top.zwtx.daysmatter.MainViewModel
 import top.zwtx.daysmatter.data.AppearanceMode
 import top.zwtx.daysmatter.data.Event
 import top.zwtx.daysmatter.data.Snapshot
-import top.zwtx.daysmatter.data.forDisplay
 import top.zwtx.daysmatter.data.overview
 import java.time.LocalDate
 import java.time.ZoneId
@@ -183,9 +184,7 @@ fun HomeScreen(
     .filter { categoryFilter == 0 || it.categoryId == categoryFilter }
     .sortedByNearestDay()
   val categoryName = categories.find { it.id == categoryFilter }?.name ?: "全部日子"
-  val counts = remember(allEvents) {
-    allEvents.groupingBy { it.categoryId }.eachCount() + (-1 to allEvents.size)
-  }
+  val counts = remember(allEvents) { allEvents.groupingBy { it.categoryId }.eachCount() }
   val emptyMessage = when {
     snapshot == null && offline -> "当前离线，暂无已同步的记录"
     snapshot == null && syncFailed -> "暂时无法同步，请下拉重试"
@@ -217,8 +216,7 @@ fun HomeScreen(
           counts = counts,
           selected = categoryFilter,
           onSelect = onCategorySelect,
-          onManage = onManageCategories,
-          modifier = Modifier.padding(bottom = 2.dp)
+          onManage = onManageCategories
         )
       }
       if (offline) {
@@ -236,30 +234,45 @@ fun HomeScreen(
       }
       if (snapshot == null || allEvents.isNotEmpty()) item {
         val summary = allEvents.overview()
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-          Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            MiniStat(if (snapshot == null) "—" else summary.total.toString(), "事件总数", Modifier.weight(1f))
-            StatRule()
-            MiniStat(if (snapshot == null) "—" else summary.upcoming.toString(), "近期 7 天", Modifier.weight(1f))
-            StatRule()
-            MiniStat(if (snapshot == null) "—" else summary.pending.toString(), "待同步", Modifier.weight(1f))
+        val p = AppTheme.colors
+        Column(
+          Modifier.fillMaxWidth()
+            .background(p.overviewSurface, RoundedCornerShape(AppMetric.cardRadius))
+            .padding(vertical = AppMetric.rowVertical),
+          verticalArrangement = Arrangement.spacedBy(AppMetric.itemGap)
+        ) {
+          Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+            MiniStat(
+              if (snapshot == null) "—" else summary.total.toString(), "事件总数",
+              Modifier.weight(1f)
+            )
+            MiniStat(
+              if (snapshot == null) "—" else summary.upcoming.toString(), "近期 7 天",
+              Modifier.weight(1f)
+            )
+            MiniStat(
+              if (snapshot == null) "—" else summary.pending.toString(), "待同步",
+              Modifier.weight(1f)
+            )
           }
           if (snapshot != null && summary.pending > 0) {
             Text(
               "其中 " + summary.pending + " 个事件日期待同步",
-              style = AppType.caption, color = AppTheme.colors.labelTertiary,
-              modifier = Modifier.padding(start = 4.dp)
+              style = AppType.caption, color = p.labelTertiary,
+              modifier = Modifier.padding(horizontal = AppMetric.tightGutter)
             )
           }
         }
       }
       if (emptyMessage == null) {
         item {
-          Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp).padding(top = 6.dp),
+          Row(Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically) {
             Text(categoryName, style = AppType.headline, color = AppTheme.colors.label, modifier = Modifier.weight(1f))
-            Text(events.size.toString() + " 个日子",
-              style = AppType.footnote, color = AppTheme.colors.labelSecondary)
+            if (categoryFilter != 0) {
+              Text(events.size.toString() + " 个日子",
+                style = AppType.footnote, color = AppTheme.colors.labelSecondary)
+            }
           }
         }
       }
@@ -290,7 +303,15 @@ fun HomeScreen(
           }
         }
       }
-      item { Spacer(Modifier.height(8.dp)) }
+      item {
+        Text(
+          "上次成功获取：" + (formatSyncTime(snapshot?.syncedAt) ?: "尚未获取"),
+          modifier = Modifier.fillMaxWidth(),
+          style = AppType.caption, color = AppTheme.colors.labelTertiary,
+          textAlign = TextAlign.Center,
+          maxLines = 1, overflow = TextOverflow.Ellipsis
+        )
+      }
     }
   )
 }
@@ -464,20 +485,12 @@ private fun eventMeta(event: Event): String {
 }
 
 @Composable
-private fun MiniStat(value: String, label: String, modifier: Modifier = Modifier) {
+private fun MiniStat(value: String, label: String, modifier: Modifier) {
   val p = AppTheme.colors
-  Column(
-    modifier.semantics(mergeDescendants = true) {},
-    verticalArrangement = Arrangement.spacedBy(1.dp)
-  ) {
-    Text(label, style = AppType.caption, color = p.labelSecondary, maxLines = 1)
-    Text(value, style = AppType.title3, color = p.label)
+  Column(modifier.semantics(mergeDescendants = true) {}, horizontalAlignment = Alignment.CenterHorizontally) {
+    Text(value, style = AppType.title2, color = p.label, textAlign = TextAlign.Center)
+    Text(label, style = AppType.caption, color = p.labelSecondary, textAlign = TextAlign.Center)
   }
-}
-
-@Composable
-private fun StatRule() {
-  Box(Modifier.width(AppMetric.hairline).height(16.dp).background(AppTheme.colors.separator))
 }
 
 @Composable
@@ -712,12 +725,10 @@ fun ProfileScreen(
   onHelp: () -> Unit = {},
   onLocalReminders: () -> Unit = {},
   onWidgets: () -> Unit = {},
-  displaySnapshot: Snapshot? = vm.snapshot?.let { it.copy(events = it.events.map { event -> event.forDisplay() }) },
   hazeState: HazeState = remember { HazeState() }
 ) {
   val p = AppTheme.colors
-  val profile = displaySnapshot?.profile
-  val overview = displaySnapshot?.events?.overview()
+  val profile = vm.snapshot?.profile
   var editing by remember(vm.session?.userId) { mutableStateOf(false) }
   var confirmingExport by remember { mutableStateOf(false) }
   var choosingAppearance by remember { mutableStateOf(false) }
@@ -746,32 +757,20 @@ fun ProfileScreen(
     content = {
       item {
         InsetCard {
-          Column {
-            Row(
-              Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 16.dp, bottom = 14.dp),
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(14.dp)
-            ) {
-              Avatar(displayName)
-              Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(displayName.ifBlank { "未命名" }, style = AppType.title3, color = p.label,
-                  maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(displayEmail, style = AppType.footnote, color = p.labelSecondary,
-                  maxLines = 1, overflow = TextOverflow.Ellipsis)
-              }
-              TextAction("编辑", { editing = true }, enabled = profile != null && !vm.busy)
+          Row(
+            Modifier.fillMaxWidth().padding(vertical = AppMetric.tightGutter)
+              .padding(start = AppMetric.tightGutter, end = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp)
+          ) {
+            DefaultAvatar()
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+              Text(displayName.ifBlank { "未命名" }, style = AppType.title3, color = p.label,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+              Text(displayEmail, style = AppType.footnote, color = p.labelSecondary,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            GroupDivider(startInset = 16.dp)
-            Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-              verticalArrangement = Arrangement.spacedBy(4.dp)) {
-              Text("事件总数 " + (overview?.total?.toString() ?: "—") + " · 近期 7 天 " + (overview?.upcoming?.toString() ?: "—"),
-                style = AppType.footnote, color = p.label)
-              if (overview != null && overview.pending > 0) {
-                Text("其中 " + overview.pending + " 个事件日期待同步", style = AppType.caption, color = p.labelSecondary)
-              }
-              Text("上次成功获取：" + (formatSyncTime(vm.snapshot?.syncedAt) ?: "尚未获取"),
-                style = AppType.caption, color = p.labelTertiary)
-            }
+            TextAction("编辑", { editing = true }, enabled = profile != null && !vm.busy)
           }
         }
       }
@@ -928,19 +927,20 @@ fun ProfileScreen(
 }
 
 @Composable
-private fun Avatar(name: String) {
+private fun DefaultAvatar() {
   val p = AppTheme.colors
   Box(
-    Modifier.size(54.dp).clip(CircleShape).background(p.accentSoft),
-    contentAlignment = Alignment.Center
-  ) {
-    val initial = name.trim().firstOrNull()?.toString()
-    if (initial != null) {
-      Text(initial, style = AppType.title2, color = p.accent)
-    } else {
-      Icon(Icons.Outlined.Person, "默认头像", tint = p.accent, modifier = Modifier.size(26.dp))
-    }
-  }
+    Modifier.size(54.dp).semantics {
+      contentDescription = "默认头像"
+      role = Role.Image
+    }.clip(CircleShape).background(Brush.linearGradient(listOf(p.avatarBackgroundStart, p.avatarBackgroundEnd)))
+      .drawBehind {
+        drawOval(p.avatarHead,
+          topLeft = Offset(18.dp.toPx(), 10.dp.toPx()), size = Size(18.dp.toPx(), 19.dp.toPx()))
+        drawOval(p.avatarShoulders,
+          topLeft = Offset(5.5.dp.toPx(), 33.dp.toPx()), size = Size(43.dp.toPx(), 36.dp.toPx()))
+      }
+  )
 }
 
 @Composable

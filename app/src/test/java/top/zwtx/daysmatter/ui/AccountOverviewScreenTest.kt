@@ -1,9 +1,8 @@
 package top.zwtx.daysmatter.ui
 
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -11,6 +10,7 @@ import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -74,17 +74,42 @@ class AccountOverviewScreenTest {
       }
       summary("事件总数", "8")
       summary("近期 7 天", "2")
+      assertSummaryAlignsWithFeaturedCard()
       compose.onNodeWithText("其中 2 个事件日期待同步").assertExists()
       for (selected in listOf(1, 2, 0)) {
         compose.runOnIdle { category.intValue = selected }
         summary("事件总数", "8")
         summary("近期 7 天", "2")
-        compose.onNodeWithText(if (selected == 0) "8 个日子" else "4 个日子").assertExists()
+        if (selected == 0) {
+          compose.onNodeWithText("全部日子").assertExists()
+          compose.onNodeWithText("8 个日子").assertDoesNotExist()
+        } else {
+          compose.onNodeWithText("4 个日子").assertExists()
+        }
       }
     } finally {
       server.stop(0)
     }
   }
+
+  private fun assertSummaryAlignsWithFeaturedCard() {
+    val card = compose.onNode(hasText("目标日") and hasClickAction()).fetchSemanticsNode().boundsInRoot
+    val total = textBounds("8")
+    val label = textBounds("事件总数")
+    val heading = textBounds("全部日子")
+    val pendingNote = textBounds("其中 2 个事件日期待同步")
+    val gapWithPadding = with(compose.density) { (AppMetric.itemGap + AppMetric.rowVertical).toPx() }
+    assertEquals(gapWithPadding, total.top - card.bottom, 2f)
+    assertEquals(gapWithPadding, heading.top - pendingNote.bottom, 2f)
+    assertEquals(total.bottom, label.top, 2f)
+    assertEquals(total.center.x, label.center.x, 2f)
+    assertEquals(card.left + card.width / 6, label.center.x, 2f)
+    assertEquals(card.center.x, textBounds("近期 7 天").center.x, 2f)
+    assertEquals(card.right - card.width / 6, textBounds("待同步").center.x, 2f)
+  }
+
+  private fun textBounds(text: String) =
+    compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
 
   private fun summary(label: String, value: String) {
     compose.onNode(hasText(value) and hasText(label)).assertExists()

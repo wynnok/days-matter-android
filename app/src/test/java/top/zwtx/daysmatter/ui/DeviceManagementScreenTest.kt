@@ -154,11 +154,13 @@ class DeviceManagementScreenTest {
     compose.onNodeWithText("本次提醒时间已过，无法据此判断之前是否送达").assertExists()
     compose.onNodeWithText("下一次已知提醒：2099-10-19 09:00（东八区）").assertDoesNotExist()
   }
-  @Test fun profileUsesSharedSummaryAndKeepsCategoryManagementInHomeHeader() {
+  @Test fun profileUsesDefaultAvatarAndKeepsCategoryManagementInHomeHeader() {
     login()
     compose.onNodeWithText("我的").performClick()
-    compose.onNodeWithText("事件总数 4 · 近期 7 天 0").assertExists()
-    compose.onNodeWithText("其中 2 个事件日期待同步").assertExists()
+    compose.onNodeWithContentDescription("默认头像").assertExists()
+    compose.onNodeWithText("事件总数", substring = true).assertDoesNotExist()
+    compose.onNodeWithText("其中 2 个事件日期待同步").assertDoesNotExist()
+    compose.onNodeWithText("上次成功获取：", substring = true).assertDoesNotExist()
     for (group in listOf("提醒与权限", "数据与同步", "设备偏好", "关于与帮助")) {
       compose.onNodeWithText(group).performScrollTo().assertExists()
     }

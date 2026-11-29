@@ -319,7 +319,6 @@ internal fun DaysMatterApp(vm: MainViewModel) {
           onHelp = { page = "help" },
           onLocalReminders = { page = "local_reminders" },
           onWidgets = { page = "widgets" },
-          displaySnapshot = displaySnapshot,
           hazeState = hazeState
         )
         "event_detail" -> EventDetailScreen(
