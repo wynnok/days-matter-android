@@ -14,6 +14,7 @@ fun Snapshot.withSavedEvent(id: Int, body: JSONObject, result: JSONObject): Snap
   saved.put("event_id", id)
   val occurrenceChanged = listOf("target_date", "date_type", "repeat_type", "repeat_value")
     .any { saved.opt(it) != existing?.opt(it) }
+  if (occurrenceChanged && !result.has("server_reminder_dates")) saved.remove("server_reminder_dates")
   if (occurrenceChanged && !result.has("server_next_occurrence")) {
     saved.put("server_next_occurrence", JSONObject.NULL).put("server_days_diff", JSONObject.NULL)
   }

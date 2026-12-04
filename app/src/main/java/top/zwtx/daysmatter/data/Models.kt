@@ -99,12 +99,13 @@ data class Event(
   val channelId: Int?,
   val remindTitle: String?,
   val remindContent: String?,
-  val advanceDays: Int,
+  val advanceDays: List<Int>,
   val remindTime: String,
   val pinned: Boolean,
   val daysDiff: Int?,
   val nextOccurrence: String?,
-  val subEvents: List<SubEvent>
+  val subEvents: List<SubEvent>,
+  val reminderDates: List<String> = emptyList()
 ) {
   companion object {
     fun fromJson(json: JSONObject): Event {
@@ -118,11 +119,14 @@ data class Event(
         json.optInt("repeat_value", 1), json.optInt("remind_flag", 1) == 0,
         if (json.isNull("remind_channel_id")) null else json.optInt("remind_channel_id"),
         json.stringOrNull("remind_title"), json.stringOrNull("remind_content"),
-        json.optInt("advance_days", 0), json.optString("remind_time", "09:00:00"),
+        json.reminderAdvanceDays(), json.optString("remind_time", "09:00:00"),
         json.optInt("top_flag", 1) == 0,
         if (json.isNull("server_days_diff")) null else json.optInt("server_days_diff"),
         json.stringOrNull("server_next_occurrence"),
-        (0 until subEventsJson.length()).map { SubEvent.fromJson(subEventsJson.getJSONObject(it), id) }
+        (0 until subEventsJson.length()).map { SubEvent.fromJson(subEventsJson.getJSONObject(it), id) },
+        json.optJSONArray("server_reminder_dates")?.let { dates ->
+          (0 until dates.length()).map { dates.optString(it) }
+        }.orEmpty()
       )
     }
   }
@@ -152,12 +156,28 @@ data class Snapshot(
   }
 }
 
-data class LocalReminder(val enabled: Boolean = false, val advanceDays: Int = 0, val time: String = "09:00") {
-  fun toJson() = JSONObject().put("enabled", enabled).put("advance_days", advanceDays).put("time", time)
+const val MAX_ADVANCE_DAYS = 365
+
+fun normalizeAdvanceDays(days: List<Int>): List<Int>? =
+  days.takeIf { it.isNotEmpty() && it.all { day -> day in 0..MAX_ADVANCE_DAYS } }
+    ?.distinct()?.sortedDescending()
+
+private fun JSONObject.reminderAdvanceDays(): List<Int> =
+  optJSONArray("advance_days_list")?.let { values ->
+    normalizeAdvanceDays((0 until values.length()).map { values.optInt(it, -1) })
+  } ?: listOf(optInt("advance_days", 0).takeIf { it in 0..MAX_ADVANCE_DAYS } ?: 0)
+
+data class LocalReminder(
+  val enabled: Boolean = false,
+  val advanceDays: List<Int> = listOf(0),
+  val time: String = "09:00"
+) {
+  fun toJson() = JSONObject().put("enabled", enabled)
+    .put("advance_days_list", JSONArray(advanceDays)).put("time", time)
 
   companion object {
     fun fromJson(json: JSONObject?) = if (json == null) LocalReminder() else LocalReminder(
-      json.optBoolean("enabled", false), json.optInt("advance_days", 0),
+      json.optBoolean("enabled", false), json.reminderAdvanceDays(),
       json.optString("time", "09:00")
     )
   }

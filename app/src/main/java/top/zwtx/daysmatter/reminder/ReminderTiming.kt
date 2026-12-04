@@ -2,7 +2,7 @@ package top.zwtx.daysmatter.reminder
 
 import top.zwtx.daysmatter.data.Event
 import top.zwtx.daysmatter.data.LocalReminder
-import top.zwtx.daysmatter.data.forDisplay
+import top.zwtx.daysmatter.data.normalizeAdvanceDays
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
@@ -17,13 +17,25 @@ sealed interface ReminderTiming {
 }
 
 fun reminderTiming(event: Event, preference: LocalReminder, now: Instant = Instant.now()): ReminderTiming {
-  if (event.forDisplay(now).daysDiff == null) return ReminderTiming.NeedsSync
-  val timestamp = runCatching {
-    require(preference.advanceDays >= 0)
-    LocalDate.parse(event.nextOccurrence).minusDays(preference.advanceDays.toLong())
-      .atTime(LocalTime.parse(preference.time)).atZone(ZoneId.of("Asia/Shanghai")).toInstant().toEpochMilli()
-  }.getOrNull() ?: return ReminderTiming.Invalid
-  return if (timestamp <= now.toEpochMilli()) ReminderTiming.Passed else ReminderTiming.Upcoming(timestamp)
+  val zone = ZoneId.of("Asia/Shanghai")
+  val localNow = now.atZone(zone)
+  val today = localNow.toLocalDate()
+  val dates = event.reminderDates.ifEmpty { listOfNotNull(event.nextOccurrence) }
+    .mapNotNull { runCatching { LocalDate.parse(it) }.getOrNull() }
+    .filter { event.repeatType == 0 || !it.isBefore(today) }
+    .sorted()
+  if (dates.isEmpty()) return ReminderTiming.NeedsSync
+
+  val offsets = normalizeAdvanceDays(preference.advanceDays) ?: return ReminderTiming.Invalid
+  val time = runCatching { LocalTime.parse(preference.time) }.getOrNull() ?: return ReminderTiming.Invalid
+  val earliestDate = today.plusDays(if (time > localNow.toLocalTime()) 0 else 1)
+  val reminderDate = offsets.mapNotNull { days ->
+    val earliestOccurrence = earliestDate.plusDays(days.toLong())
+    val match = dates.binarySearch(earliestOccurrence)
+    val index = if (match >= 0) match else -match - 1
+    dates.getOrNull(index)?.minusDays(days.toLong())
+  }.minOrNull() ?: return ReminderTiming.Passed
+  return ReminderTiming.Upcoming(reminderDate.atTime(time).atZone(zone).toInstant().toEpochMilli())
 }
 
 fun ReminderTiming.label(): String = when (this) {

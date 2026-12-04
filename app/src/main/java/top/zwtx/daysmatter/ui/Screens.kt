@@ -567,11 +567,11 @@ fun EventDetailScreen(
           Column {
             if (event.webhookEnabled) {
               val channelName = vm.snapshot?.channels?.find { it.id == event.channelId }?.name ?: "Webhook 渠道"
-              DetailValue("站外提醒 · " + channelName, reminderOffset(event.advanceDays) + " · " + event.remindTime.take(5))
+              DetailValue("站外提醒 · " + channelName, advanceDaysLabel(event.advanceDays) + " · " + event.remindTime.take(5))
             }
             if (event.webhookEnabled && localReminder.enabled) GroupDivider()
             if (localReminder.enabled) {
-              DetailValue("本机通知", reminderOffset(localReminder.advanceDays) + " · " + localReminder.time)
+              DetailValue("本机通知", advanceDaysLabel(localReminder.advanceDays) + " · " + localReminder.time)
             }
           }
         }
@@ -709,8 +709,6 @@ private fun compactDate(value: String): String = runCatching {
 private fun heroDate(value: String): String = runCatching {
   LocalDate.parse(value).format(DateTimeFormatter.ofPattern("M月d日 EEEE", Locale.CHINA))
 }.getOrDefault(value)
-
-private fun reminderOffset(days: Int): String = if (days == 0) "当天" else "提前 " + days + " 天"
 
 /* ---------------------------------------------------------------------------
  * Profile

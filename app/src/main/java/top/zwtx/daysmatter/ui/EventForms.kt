@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import org.json.JSONArray
 import org.json.JSONObject
 import top.zwtx.daysmatter.MainViewModel
 import top.zwtx.daysmatter.data.LocalReminder
@@ -56,10 +57,10 @@ fun EventEditorScreen(
   var channelId by remember(eventId) { mutableIntStateOf(existing?.channelId ?: 0) }
   var remindTitle by remember(eventId) { mutableStateOf(existing?.remindTitle.orEmpty()) }
   var remindContent by remember(eventId) { mutableStateOf(existing?.remindContent.orEmpty()) }
-  var advanceDays by remember(eventId) { mutableIntStateOf(existing?.advanceDays ?: 0) }
+  var advanceDays by remember(eventId) { mutableStateOf(existing?.advanceDays ?: listOf(0)) }
   var remindTime by remember(eventId) { mutableStateOf(existing?.remindTime?.take(5) ?: "09:00") }
   var localEnabled by remember(eventId) { mutableStateOf(initialLocal.enabled) }
-  var localAdvance by remember(eventId) { mutableIntStateOf(initialLocal.advanceDays) }
+  var localAdvance by remember(eventId) { mutableStateOf(initialLocal.advanceDays) }
   var localTime by remember(eventId) { mutableStateOf(initialLocal.time) }
   var showLunarPicker by remember { mutableStateOf(false) }
   var showQuickCategory by remember { mutableStateOf(false) }
@@ -181,7 +182,7 @@ fun EventEditorScreen(
             AdvanceDaysField("提前提醒", localAdvance, { localAdvance = it })
             GroupDivider()
             TimeField("提醒时间（北京时间）", localTime, { localTime = it })
-            NoteRow("系统省电策略可能让通知稍晚送达；断网期间保留已安排的下一次提醒。")
+            NoteRow("系统省电策略可能让通知稍晚送达；断网期间保留已同步日期的提醒。")
           }
         }
       }
@@ -195,10 +196,6 @@ fun EventEditorScreen(
         repeatType != 0 && (step == null || step !in 1..365) -> vm.showMessage("重复间隔应为 1–365")
         webhookEnabled && channelId == 0 -> vm.showMessage("请选择启用中的 Webhook 渠道")
         remindTitle.length > 50 || remindContent.length > 200 -> vm.showMessage("提醒标题或内容过长")
-        webhookEnabled && advanceDays !in 0..MAX_ADVANCE_DAYS ->
-          vm.showMessage("提前提醒天数应为 0–" + MAX_ADVANCE_DAYS + " 天")
-        localEnabled && localAdvance !in 0..MAX_ADVANCE_DAYS ->
-          vm.showMessage("本机通知的提前提醒天数应为 0–" + MAX_ADVANCE_DAYS + " 天")
         else -> {
           val body = JSONObject()
             .put("event_name", name.trim())
@@ -213,7 +210,7 @@ fun EventEditorScreen(
             body.put("remind_channel_id", channelId)
               .put("remind_title", remindTitle.trim())
               .put("remind_content", remindContent.trim())
-              .put("advance_days", advanceDays)
+              .put("advance_days_list", JSONArray(advanceDays))
               .put("remind_time", remindTime + ":00")
           }
           vm.saveEvent(eventId, body, LocalReminder(localEnabled, localAdvance, localTime), onSaved)

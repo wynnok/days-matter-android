@@ -63,7 +63,7 @@ class OccurrenceDisplayTest {
     id = 1, name = "生日", targetDate = "2020-10-08", dateType = 0,
     categoryId = 1, categoryName = "纪念日", categoryColor = "#6366f1", categoryIcon = "heart",
     repeatType = repeatType, repeatValue = 1, webhookEnabled = false, channelId = null,
-    remindTitle = null, remindContent = null, advanceDays = 0, remindTime = "09:00:00",
+    remindTitle = null, remindContent = null, advanceDays = listOf(0), remindTime = "09:00:00",
     pinned = false, daysDiff = serverDays, nextOccurrence = occurrence, subEvents = emptyList()
   )
 }

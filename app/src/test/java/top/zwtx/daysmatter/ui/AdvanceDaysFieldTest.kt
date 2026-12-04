@@ -42,26 +42,26 @@ class AdvanceDaysFieldTest {
   }
 
   @Test
-  fun nonDigitCharactersAreDropped() {
+  fun commaSeparatedDaysCanBeEntered() {
     mountInput("7")
-    compose.onNodeWithContentDescription("提前天数").performTextReplacement("3a0")
-    compose.onNodeWithContentDescription("提前天数").assertTextEquals("30")
+    compose.onNodeWithContentDescription("提前天数").performTextReplacement("7，3,0")
+    compose.onNodeWithContentDescription("提前天数").assertTextEquals("7，3,0")
   }
 
   @Test
   fun valueOutsideTheSharedWindowShowsHint() {
     mountInput("7")
     compose.onNodeWithContentDescription("提前天数").performTextReplacement("366")
-    compose.onNodeWithText("请输入 0–365 的整数天").assertExists()
+    compose.onNodeWithText("请输入 0–365 的整数，用逗号分隔").assertExists()
   }
 
   @Test
   fun rowShowsCurrentValue() {
     compose.setContent {
       DaysMatterTheme(false) {
-        AdvanceDaysField("提前提醒", 30, {})
+        AdvanceDaysField("提前提醒", listOf(7, 3, 0), {})
       }
     }
-    compose.onNodeWithContentDescription("选择提前提醒，当前为30 天").assertExists()
+    compose.onNodeWithContentDescription("选择提前提醒，当前为提前 7、3 天、当天").assertExists()
   }
 }

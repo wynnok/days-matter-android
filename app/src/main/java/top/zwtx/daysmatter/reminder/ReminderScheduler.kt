@@ -6,16 +6,23 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import top.zwtx.daysmatter.data.Event
+import top.zwtx.daysmatter.data.LocalReminder
 import top.zwtx.daysmatter.data.LocalStore
 import top.zwtx.daysmatter.data.Snapshot
+import java.time.Instant
+
+internal const val REMINDER_TRIGGER_AT = "reminder_trigger_at"
 
 class ReminderScheduler(private val context: Context, private val store: LocalStore) {
   private val alarms = context.getSystemService(AlarmManager::class.java)
 
-  private fun pendingIntent(userId: Int, eventId: Int, event: Event? = null): PendingIntent {
+  private fun pendingIntent(
+    userId: Int, eventId: Int, event: Event? = null, triggerAt: Long = 0
+  ): PendingIntent {
     val intent = Intent(context, ReminderReceiver::class.java).apply {
       data = Uri.parse("daysmatter://reminder/$userId/$eventId")
       if (event != null) {
+        putExtra(REMINDER_TRIGGER_AT, triggerAt)
         putExtra("event_name", event.name)
         putExtra("event_id", event.id)
         putExtra("user_id", userId)
@@ -42,13 +49,15 @@ class ReminderScheduler(private val context: Context, private val store: LocalSt
       if (id !in currentIds) store.removeLocalReminder(userId, id)
     }
     snapshot.events.forEach { event ->
-      val preference = store.localReminder(userId, event.id)
-      if (!preference.enabled) return@forEach
-      val timing = reminderTiming(event, preference) as? ReminderTiming.Upcoming ?: return@forEach
-      val triggerAt = timing.timestamp
-      alarms.setAndAllowWhileIdle(
-        AlarmManager.RTC_WAKEUP, triggerAt, pendingIntent(userId, event.id, event)
-      )
+      scheduleNext(userId, event, store.localReminder(userId, event.id))
     }
+  }
+
+  fun scheduleNext(userId: Int, event: Event, preference: LocalReminder, after: Instant = Instant.now()) {
+    if (!preference.enabled) return
+    val timing = reminderTiming(event, preference, after) as? ReminderTiming.Upcoming ?: return
+    alarms.setAndAllowWhileIdle(
+      AlarmManager.RTC_WAKEUP, timing.timestamp, pendingIntent(userId, event.id, event, timing.timestamp)
+    )
   }
 }

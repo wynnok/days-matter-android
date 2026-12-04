@@ -27,7 +27,7 @@ class AppRepository(val store: LocalStore, private val api: ApiClient = ApiClien
     val profile = async { api.objectData("GET", "/user/info", session) }
     val categories = async { api.arrayData("/categories", session) }
     val channels = async { api.arrayData("/remind-channels", session) }
-    val events = async { api.arrayData("/events", session) }
+    val events = async { api.arrayData("/events?include_reminder_dates=1", session) }
     val raw = JSONObject()
       .put("profile", profile.await())
       .put("categories", categories.await())

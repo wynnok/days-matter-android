@@ -92,7 +92,7 @@ class DeviceManagementScreenTest {
 
   @Test fun enabledEventsShowKnownUpcomingPassedAndPendingTimingAndConfigure() {
     val store = top.zwtx.daysmatter.data.LocalStore(app)
-    for (id in listOf(11, 12, 13, 14)) store.saveLocalReminder(7, id, top.zwtx.daysmatter.data.LocalReminder(true, 1, "09:00"))
+    for (id in listOf(11, 12, 13, 14)) store.saveLocalReminder(7, id, top.zwtx.daysmatter.data.LocalReminder(true, listOf(1), "09:00"))
     login()
     openReminders()
     compose.onNodeWithText("下一次已知提醒：2099-10-19 09:00（东八区）").performScrollTo().assertExists()
@@ -146,7 +146,7 @@ class DeviceManagementScreenTest {
     assertEquals(0, shadowOf(notifications).allNotifications.size)
   }
   @Test fun visibleReminderOverviewAdvancesPastItsKnownDeadline() {
-    top.zwtx.daysmatter.data.LocalStore(app).saveLocalReminder(7, 11, top.zwtx.daysmatter.data.LocalReminder(true, 1, "09:00"))
+    top.zwtx.daysmatter.data.LocalStore(app).saveLocalReminder(7, 11, top.zwtx.daysmatter.data.LocalReminder(true, listOf(1), "09:00"))
     compose.runOnIdle { reminderTime.value = java.time.Instant.parse("2099-10-19T00:59:00Z") }
     login()
     compose.onNodeWithText("下一次已知提醒：2099-10-19 09:00（东八区）").performScrollTo().assertExists()

@@ -7,11 +7,19 @@ import org.junit.Test
 class AdvanceDaysTest {
   @Test
   fun typedWholeDaysInsideTheSharedWindowAreAccepted() {
-    assertEquals(0, parseAdvanceDays("0"))
-    assertEquals(7, parseAdvanceDays("7"))
-    assertEquals(30, parseAdvanceDays("30"))
-    assertEquals(365, parseAdvanceDays("365"))
-    assertEquals(12, parseAdvanceDays(" 12 "))
+    assertEquals(listOf(0), parseAdvanceDays("0"))
+    assertEquals(listOf(7), parseAdvanceDays("7"))
+    assertEquals(listOf(30), parseAdvanceDays("30"))
+    assertEquals(listOf(365), parseAdvanceDays("365"))
+    assertEquals(listOf(12), parseAdvanceDays(" 12 "))
+  }
+
+  @Test
+  fun acceptsBothCommaStylesAndNormalizesWithoutDuplicateReminders() {
+    assertEquals(listOf(7, 3, 0), parseAdvanceDays(" 0, 7，3,7 "))
+    assertNull(parseAdvanceDays("7,"))
+    assertNull(parseAdvanceDays("7,,3"))
+    assertNull(parseAdvanceDays("7,366,0"))
   }
 
   @Test
@@ -33,8 +41,8 @@ class AdvanceDaysTest {
 
   @Test
   fun rowLabelKeepsTheDayUnitForEveryAllowedValue() {
-    assertEquals("0 天", advanceDaysLabel(0))
-    assertEquals("7 天", advanceDaysLabel(7))
-    assertEquals("365 天", advanceDaysLabel(365))
+    assertEquals("当天", advanceDaysLabel(listOf(0)))
+    assertEquals("提前 7 天", advanceDaysLabel(listOf(7)))
+    assertEquals("提前 7、3 天、当天", advanceDaysLabel(listOf(7, 3, 0)))
   }
 }

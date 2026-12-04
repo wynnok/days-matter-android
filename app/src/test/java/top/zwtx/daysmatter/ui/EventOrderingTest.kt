@@ -47,7 +47,7 @@ class EventOrderingTest {
     id = id, name = "事件 $id", targetDate = "2026-09-30", dateType = 0,
     categoryId = 1, categoryName = "纪念日", categoryColor = "#6366f1", categoryIcon = "folder",
     repeatType = 0, repeatValue = 1, webhookEnabled = false, channelId = null,
-    remindTitle = null, remindContent = null, advanceDays = 0, remindTime = "09:00:00",
+    remindTitle = null, remindContent = null, advanceDays = listOf(0), remindTime = "09:00:00",
     pinned = pinned, daysDiff = days, nextOccurrence = null, subEvents = emptyList()
   )
 }

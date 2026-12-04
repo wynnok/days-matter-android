@@ -37,7 +37,7 @@ class EventOverviewTest {
     id = id, name = "事件 $id", targetDate = "2020-10-06", dateType = 0,
     categoryId = if (id % 2 == 0) 2 else 1, categoryName = "分类", categoryColor = "#6366f1",
     categoryIcon = "heart", repeatType = repeatType, repeatValue = 1, webhookEnabled = false,
-    channelId = null, remindTitle = null, remindContent = null, advanceDays = 0, remindTime = "09:00:00",
+    channelId = null, remindTitle = null, remindContent = null, advanceDays = listOf(0), remindTime = "09:00:00",
     pinned = false, daysDiff = 77, nextOccurrence = date,
     subEvents = listOf(SubEvent(100 + id, id, "子事件", "2026-10-06", 0, 0, "2026-10-06"))
   )
