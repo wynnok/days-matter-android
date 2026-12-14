@@ -296,7 +296,7 @@ fun ChannelListScreen(
         InsetCard {
           Column(Modifier.fillMaxWidth()) {
             Row(
-              Modifier.fillMaxWidth().padding(start = 16.dp, end = 10.dp, top = 14.dp, bottom = 6.dp),
+              Modifier.fillMaxWidth().padding(start = AppMetric.tightGutter, end = 10.dp, top = 14.dp, bottom = 6.dp),
               verticalAlignment = Alignment.CenterVertically,
               horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
@@ -322,14 +322,14 @@ fun ChannelListScreen(
             }
             Text(channel.account, style = AppType.caption, color = p.labelSecondary,
               maxLines = 1, overflow = TextOverflow.Ellipsis,
-              modifier = Modifier.padding(horizontal = 16.dp))
+              modifier = Modifier.padding(horizontal = AppMetric.tightGutter))
             Text(
               if (vm.snapshot?.raw?.optJSONArray("events") == null) "引用数量待获取"
               else "被 " + vm.snapshot?.events.orEmpty().count { it.webhookEnabled && it.channelId == channel.id } + " 个事件引用",
               style = AppType.caption, color = p.accent,
-              modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+              modifier = Modifier.padding(horizontal = AppMetric.tightGutter, vertical = 8.dp)
             )
-            GroupDivider(startInset = 16.dp)
+            GroupDivider(startInset = AppMetric.tightGutter)
             Row(Modifier.fillMaxWidth().padding(start = AppMetric.tightGutter, end = 8.dp, top = 2.dp, bottom = 2.dp),
               verticalAlignment = Alignment.CenterVertically) {
               TextAction("编辑渠道", { onEdit(channel.id) }, horizontalPadding = 0.dp)
