@@ -361,6 +361,10 @@ fun SecondaryButton(
   }
 }
 
+/**
+ * 文字按钮：文字在 44dp 触控区内垂直居中，与同一行的图标按钮保持中线对齐。
+ * [horizontalPadding] 是文字两侧的留白；需要让文字与卡片内边距对齐的调用方传 0.dp。
+ */
 @Composable
 fun TextAction(
   text: String,
@@ -371,7 +375,6 @@ fun TextAction(
   horizontalPadding: Dp = 2.dp
 ) {
   TapArea(onClick = onClick, enabled = enabled, role = Role.Button, scale = 0.96f, modifier = modifier) {
-    // 文字在 44dp 触控区内垂直居中，才能与同一行的图标按钮对齐
     Box(
       Modifier.heightIn(min = 44.dp).padding(horizontal = horizontalPadding, vertical = 6.dp),
       contentAlignment = Alignment.Center
