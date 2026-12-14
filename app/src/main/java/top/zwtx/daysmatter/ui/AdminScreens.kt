@@ -375,7 +375,7 @@ fun ChannelEditorScreen(
   var active by remember(channelId) { mutableStateOf(existing?.active ?: true) }
   val formats = listOf(
     "generic" to "通用 Webhook", "wecom" to "企业微信", "dingtalk" to "钉钉",
-    "feishu" to "飞书", "serverchan" to "Server酱", "custom" to "自定义 JSON"
+    "feishu" to "飞书", "custom" to "自定义 JSON"
   )
 
   fun channelPayload(): JSONObject? {
