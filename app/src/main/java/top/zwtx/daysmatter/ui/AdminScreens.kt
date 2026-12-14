@@ -330,9 +330,9 @@ fun ChannelListScreen(
               modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
             GroupDivider(startInset = 16.dp)
-            Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 2.dp),
+            Row(Modifier.fillMaxWidth().padding(start = AppMetric.tightGutter, end = 8.dp, top = 2.dp, bottom = 2.dp),
               verticalAlignment = Alignment.CenterVertically) {
-              TextAction("编辑渠道", { onEdit(channel.id) })
+              TextAction("编辑渠道", { onEdit(channel.id) }, horizontalPadding = 0.dp)
               Spacer(Modifier.weight(1f))
               NavIconButton(Icons.Outlined.DeleteOutline, "删除渠道", { deleteId = channel.id },
                 tint = p.labelTertiary)

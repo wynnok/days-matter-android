@@ -367,10 +367,15 @@ fun TextAction(
   onClick: () -> Unit,
   modifier: Modifier = Modifier,
   color: Color = AppTheme.colors.accent,
-  enabled: Boolean = true
+  enabled: Boolean = true,
+  horizontalPadding: Dp = 2.dp
 ) {
-  TapArea(onClick = onClick, enabled = enabled, role = Role.Button, scale = 0.96f, modifier = modifier.heightIn(min = 44.dp)) {
-    Box(Modifier.padding(horizontal = 2.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
+  TapArea(onClick = onClick, enabled = enabled, role = Role.Button, scale = 0.96f, modifier = modifier) {
+    // 文字在 44dp 触控区内垂直居中，才能与同一行的图标按钮对齐
+    Box(
+      Modifier.heightIn(min = 44.dp).padding(horizontal = horizontalPadding, vertical = 6.dp),
+      contentAlignment = Alignment.Center
+    ) {
       Text(text, style = AppType.callout.copy(fontWeight = FontWeight.SemiBold), color = if (enabled) color else color.copy(alpha = 0.4f))
     }
   }
